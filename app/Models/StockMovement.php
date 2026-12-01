@@ -8,12 +8,29 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use LogicException;
 
 class StockMovement extends Model
 {
     use HasFactory, RecordsActivity, SoftDeletes;
 
-    protected $fillable = ['document_id', 'item_id', 'fund_id', 'iar_item_id', 'ris_item_id', 'quantity', 'unit_cost', 'movement_date', 'reverses_movement_id'];
+    protected static function booted(): void
+    {
+        static::creating(function (self $movement): void {
+            $document = Document::withTrashed()->find($movement->document_id);
+            if ($document && ($document->posted_at !== null || $document->status === 'posted')) {
+                throw new LogicException('Movements cannot be added to a posted document.');
+            }
+        });
+        static::updating(function (): void {
+            throw new LogicException('Stock movements cannot be modified; create a reversal instead.');
+        });
+        static::deleting(function (): void {
+            throw new LogicException('Stock movements cannot be deleted; create a reversal instead.');
+        });
+    }
+
+    protected $fillable = ['document_id', 'item_id', 'fund_id', 'iar_item_id', 'ris_item_id', 'quantity', 'unit_cost', 'amount', 'movement_date', 'reverses_movement_id'];
 
     protected function casts(): array
     {

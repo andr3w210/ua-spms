@@ -9,12 +9,40 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use LogicException;
 
 class Document extends Model
 {
     use HasFactory, RecordsActivity, SoftDeletes;
 
-    protected $fillable = ['type', 'document_number', 'document_date', 'fund_id', 'office_id', 'entity_name', 'fund_cluster', 'responsibility_center_code', 'status', 'posted_at', 'reverses_document_id', 'created_by'];
+    protected static function booted(): void
+    {
+        static::updating(function (self $document): void {
+            if ($document->isPostedRecord()) {
+                throw new LogicException('Posted documents cannot be modified; create a reversal instead.');
+            }
+        });
+        static::deleting(function (self $document): void {
+            if ($document->isForceDeleting()) {
+                throw new LogicException('Documents cannot be permanently deleted.');
+            }
+            if ($document->isPostedRecord()) {
+                throw new LogicException('Posted documents cannot be deleted; create a reversal instead.');
+            }
+        });
+    }
+
+    private function isPostedRecord(): bool
+    {
+        if ($this->getRawOriginal('posted_at') !== null || $this->getRawOriginal('status') === 'posted') {
+            return true;
+        }
+
+        return static::withTrashed()->whereKey($this->getKey())
+            ->where(fn ($query) => $query->whereNotNull('posted_at')->orWhere('status', 'posted'))->exists();
+    }
+
+    protected $fillable = ['type', 'document_number', 'document_date', 'fund_id', 'office_id', 'entity_name', 'fund_cluster', 'responsibility_center_code', 'status', 'posted_at', 'reverses_document_id', 'reversal_reason', 'created_by'];
 
     protected function casts(): array
     {

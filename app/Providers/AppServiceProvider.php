@@ -2,11 +2,15 @@
 
 namespace App\Providers;
 
-use App\Models\Setting;
+use App\Models\Iar;
+use App\Models\PhysicalCount;
 use App\Models\PurchaseOrder;
+use App\Models\Ris;
+use App\Models\Setting;
 use App\Policies\MasterDataPolicy;
-use App\Policies\SettingPolicy;
 use App\Policies\PurchaseOrderPolicy;
+use App\Policies\SettingPolicy;
+use App\Policies\SupplyDocumentPolicy;
 use App\Support\MasterData;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -31,5 +35,8 @@ class AppServiceProvider extends ServiceProvider
         }
         Gate::policy(Setting::class, SettingPolicy::class);
         Gate::policy(PurchaseOrder::class, PurchaseOrderPolicy::class);
+        Gate::policy(Iar::class, SupplyDocumentPolicy::class);
+        Gate::policy(Ris::class, SupplyDocumentPolicy::class);
+        Gate::policy(PhysicalCount::class, SupplyDocumentPolicy::class);
     }
 }

@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Controllers\IarController;
+use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\MasterDataController;
+use App\Http\Controllers\PhysicalCountController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PurchaseOrderController;
+use App\Http\Controllers\RisController;
 use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +19,20 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    Route::resource('iars', IarController::class)->only(['index', 'create', 'store', 'show']);
+    Route::post('/iars/{iar}/advance', [IarController::class, 'advance'])->name('iars.advance');
+    Route::post('/iars/{iar}/reverse', [IarController::class, 'reverse'])->name('iars.reverse');
+    Route::resource('ris', RisController::class)->only(['index', 'create', 'store', 'show'])->parameters(['ris' => 'ris']);
+    Route::post('/ris/{ris}/advance', [RisController::class, 'advance'])->name('ris.advance');
+    Route::post('/ris/{ris}/issue', [RisController::class, 'issue'])->name('ris.issue');
+    Route::post('/ris/{ris}/reverse', [RisController::class, 'reverse'])->name('ris.reverse');
+    Route::get('/reports/stock-card', [InventoryReportController::class, 'stockCard'])->name('reports.stock-card');
+    Route::get('/reports/supplies-ledger', [InventoryReportController::class, 'suppliesLedger'])->name('reports.supplies-ledger');
+    Route::get('/reports/rsmi', [InventoryReportController::class, 'rsmi'])->name('reports.rsmi');
+    Route::resource('physical-counts', PhysicalCountController::class)->only(['index', 'create', 'store', 'show']);
+    Route::post('/physical-counts/{physical_count}/submit', [PhysicalCountController::class, 'submit'])->name('physical-counts.submit');
+    Route::post('/physical-counts/{physical_count}/approve', [PhysicalCountController::class, 'approve'])->name('physical-counts.approve');
+    Route::post('/physical-counts/{physical_count}/reverse-adjustment', [PhysicalCountController::class, 'reverseAdjustment'])->name('physical-counts.reverse-adjustment');
     Route::get('/purchase-orders', [PurchaseOrderController::class, 'index'])->name('purchase-orders.index');
     Route::get('/purchase-orders/create', [PurchaseOrderController::class, 'create'])->name('purchase-orders.create');
     Route::get('/purchase-orders/template', [PurchaseOrderController::class, 'template'])->name('purchase-orders.template');

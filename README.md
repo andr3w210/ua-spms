@@ -1,14 +1,7 @@
 # UA Supply and Property Management System
 
-Stage 3 foundation using Laravel 13, Breeze (Blade), Spatie Permission and
+Stage 4 foundation using Laravel 13, Breeze (Blade), Spatie Permission and
 Spatie Activitylog. Laravel 13 requires PHP 8.3 or later.
-Stage 4 is in progress: the transactional document-number generator is not
-yet connected to IAR or RIS workflows.
-The selected design uses FIFO, allows partial PO deliveries, defers property
-receipts, and rejects backdated movements that conflict with later movements
-for the same item and fund. IAR reversals must wait until dependent issues
-are reversed. FIFO's suitability for UA must still be verified against the
-applicable accounting policy.
 
 ## Local setup
 
@@ -35,8 +28,8 @@ Existing seeded values are not overwritten on subsequent runs.
 
 ## Status and limitations
 
-This is a foundation, not a production-ready or COA-certified system. The
-operational module entries in the sidebar are placeholders. Public registration is disabled;
+This is a foundation, not a production-ready or COA-certified system. Property,
+disposal and other later-stage module entries remain placeholders. Public registration is disabled;
 an administrator-facing account-creation screen has not yet been implemented.
 
 Campuses, offices, employees, suppliers, funds, UACS accounts, units and
@@ -51,8 +44,41 @@ Confirmed PO numbers and file hashes must be unique. Preview uploads are
 temporary; run Laravel's scheduler to purge abandoned previews after 24 hours,
 or run `php artisan po:purge-previews`. Admin, Supply Officer and Property
 Custodian can maintain category/UACS classification mappings in master data.
-Existing IAR links are nullable to preserve legacy data; later posting logic
-must require a PO link.
+Existing IAR links are nullable to preserve legacy data; new IARs and posting
+require PO links. The Stage 4 migration stops if existing posted PO receipts
+need reconciliation; historical receipt movements and FIFO allocations without
+recorded values also require reconciliation before they can be used in a ledger
+or new issue.
+
+## Supplies workflow
+
+Admin, Supply Officer and Property Custodian can create and advance IARs and
+RIS documents, approve counts and post reversals. Named reader roles can view
+them and the reports. IARs are created from pending PO lines, progress through
+draft, inspection and acceptance, and update PO balances when posted. Supply
+lines create stock receipts. Semi-expendable and PPE receipts are recorded, but
+their property records and custody are deferred to Stages 5 and 6.
+
+RIS issuance may be partial; the difference between requested and issued
+quantity is the shortfall. Stock is segregated by item and fund. Issues use
+FIFO receipt lots and centavo-valued allocations. Fractional partial receipts
+use cumulative PO-line rounding; issues use cumulative lot-value rounding, so
+fully received PO lines and fully issued lots conserve their centavo values.
+UA must verify FIFO against its applicable accounting policy.
+
+Conflicting backdated movements are rejected. Reversals are separate posted
+documents: an IAR cannot be reversed while its receipts have active dependent
+issues. Later receipts for a PO line and later issues for an item must be
+reversed before earlier ones to preserve valuation. A physical count records
+the book balance and variance; an
+approved shortage consumes FIFO lots, while a surplus requires a documented
+unit cost and valuation basis. Counts must be repeated if stock changes before
+approval. These approved surplus adjustments are the exception to PO-sourced
+stock entry.
+
+Stock Card, Supplies Ledger Card, RSMI and RPCI screens are working data views,
+not official COA print layouts; those remain for Stage 8. Selected signatories
+identify responsible people but are not electronic signatures.
 
 ### PO spreadsheet convention
 
@@ -88,17 +114,20 @@ The settings seeder preserves existing settings; old
 `semi_expendable_high_value_min` and `property_number_format` keys from the
 earlier foundation are retained but are not the new approved defaults.
 
-The schema captures document metadata, signatories, stock movements, and
-custody history, but does **not** yet enforce posting immutability, nonnegative
-stock, current custody, signatory completeness, safe concurrent movements, or
-prohibition of hard deletion. Soft deletes alone do not prohibit force deletion.
-Operational authorization policies, transaction services, operational screens, approvals,
-reports and official COA print layouts remain to be implemented and verified
-against applicable COA/GAM requirements.
+The IAR, RIS and count workflows use transactions and lock the fund and item
+rows during stock changes. Model guards protect posted documents and their
+lines and prevent deletion of stock movements and allocations. Eloquent bulk
+queries, quiet operations and direct SQL bypass model events and must not be
+used to change these records. The remaining property custody, property hard-delete
+protection, operational workflows and official COA forms still require
+implementation and verification against applicable COA/GAM requirements.
 
 Activity logging is configured for Eloquent model events, excluding user
 passwords and remember tokens. Bulk query updates/deletes and role assignment
 are not automatically audited by these model hooks; transaction-specific audit
 events and a retention policy are still required.
 
-Run the isolated SQLite tests with `php artisan test`.
+Run the isolated SQLite tests with `php artisan test`. The simultaneous-issue
+test is skipped unless explicitly enabled against a separately created,
+disposable MySQL database named `ua_spms_test_` followed by 16 hexadecimal
+characters; never run it against `ua_spms`.
