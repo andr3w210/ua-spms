@@ -1,0 +1,24 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="text-xl font-semibold text-gray-800">Settings</h2>
+    </x-slot>
+
+    <div class="mx-auto max-w-2xl px-4 py-8">
+        @if (session('status'))
+            <p class="mb-4 rounded bg-green-100 p-3 text-green-800" role="status">{{ session('status') }}</p>
+        @endif
+        <form class="space-y-5 rounded bg-white p-6 shadow" method="POST" action="{{ route('settings.update') }}">
+            @csrf @method('PUT')
+            <p class="text-sm text-gray-600">Number formats must contain YEAR and SERIAL exactly once. Changing settings does not renumber existing property.</p>
+            <p class="text-sm text-gray-600">Classification, numbering and depreciation workflows are planned and do not yet use these settings.</p>
+            @foreach ($fields as $key => $label)
+                <div>
+                    <x-input-label :for="$key" :value="$label" />
+                    <x-text-input :id="$key" :name="$key" class="mt-1 block w-full" :value="old($key, $settings[$key])" required />
+                    <x-input-error :messages="$errors->get($key)" class="mt-2" />
+                </div>
+            @endforeach
+            <x-primary-button>Save settings</x-primary-button>
+        </form>
+    </div>
+</x-app-layout>

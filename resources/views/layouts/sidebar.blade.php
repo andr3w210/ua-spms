@@ -1,0 +1,34 @@
+<aside class="w-full shrink-0 bg-slate-800 text-white md:min-h-screen md:w-64" aria-label="Main navigation">
+    <div class="px-5 py-5">
+        <p class="text-lg font-semibold">UA SPMS</p>
+        <p class="mt-1 text-xs text-slate-300">Supply and Property Management</p>
+    </div>
+    <nav class="space-y-1 px-3 pb-5 text-sm">
+        <a href="{{ route('dashboard') }}" class="block rounded px-3 py-2 hover:bg-slate-700">Dashboard</a>
+        @hasanyrole('Admin|Supply Officer|Property Custodian|Accounting Staff|Requesting Officer|Department Head/Requesting Officer|Auditor|Approving Authority')
+            <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('purchase-orders.index') }}">Purchase orders</a>
+            <span class="block px-3 py-2 text-slate-400">Supplies and materials <span class="text-xs">(planned)</span></span>
+        @endhasanyrole
+        @hasanyrole('Admin|Property Custodian|Accounting Staff|Requesting Officer|Department Head/Requesting Officer|Auditor|Approving Authority')
+            <span class="block px-3 py-2 text-slate-400">Semi-expendable property <span class="text-xs">(planned)</span></span>
+            <span class="block px-3 py-2 text-slate-400">Property, plant and equipment <span class="text-xs">(planned)</span></span>
+            <span class="block px-3 py-2 text-slate-400">Disposal <span class="text-xs">(planned)</span></span>
+        @endhasanyrole
+        @hasanyrole('Admin|Supply Officer|Property Custodian|Accounting Staff|Auditor')
+            <span class="block px-3 py-2 text-slate-400">Reports <span class="text-xs">(planned)</span></span>
+        @endhasanyrole
+        @hasanyrole('Admin|Supply Officer|Property Custodian|Accounting Staff|Requesting Officer|Department Head/Requesting Officer|Auditor|Approving Authority')
+            <p class="px-3 pt-3 text-xs font-semibold uppercase text-slate-400">Master data</p>
+            @foreach (\App\Support\MasterData::types() as $key => $master)
+                <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('master-data.index', ['type' => $key]) }}">{{ $master['label'] }}</a>
+            @endforeach
+        @endhasanyrole
+        @hasanyrole('Admin|Auditor')
+            <span class="block px-3 py-2 text-slate-400">Audit trail <span class="text-xs">(planned)</span></span>
+        @endhasanyrole
+        @role('Admin')
+            <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('settings.edit') }}">Settings</a>
+            <span class="block px-3 py-2 text-slate-400">Users and roles <span class="text-xs">(planned)</span></span>
+        @endrole
+    </nav>
+</aside>
