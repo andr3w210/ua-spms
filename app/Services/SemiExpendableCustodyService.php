@@ -23,7 +23,7 @@ class SemiExpendableCustodyService
 
     public function post(string $type, array $data, User $user): Document
     {
-        if (! in_array($type, ['ICS', 'RRSP'], true)) {
+        if (! in_array($type, ['ICS', 'RRSP', 'PAR', 'RRPPE', 'PTR'], true)) {
             throw new \InvalidArgumentException('Unsupported custody document.');
         }
         $data = Validator::make($data, [
@@ -31,7 +31,7 @@ class SemiExpendableCustodyService
             'fund_id' => ['required', 'integer', Rule::exists('funds', 'id')->whereNull('deleted_at')],
             'office_id' => ['required', 'integer', Rule::exists('offices', 'id')->whereNull('deleted_at')],
             'responsibility_center_code' => ['required', 'string', 'max:255'],
-            'issued_by' => ['required', 'integer', Rule::exists('employees', 'id')->whereNull('deleted_at'), 'different:received_by'],
+            'issued_by' => array_filter(['required', 'integer', Rule::exists('employees', 'id')->whereNull('deleted_at'), $type === 'PTR' ? null : 'different:received_by']),
             'received_by' => ['required', 'integer', Rule::exists('employees', 'id')->whereNull('deleted_at')],
             'records' => ['required', 'array', 'min:1', 'max:250'],
             'records.*' => ['required', 'integer', 'distinct', Rule::exists('property_records', 'id')->whereNull('deleted_at')],
@@ -47,12 +47,15 @@ class SemiExpendableCustodyService
             }
             $issuer = Employee::findOrFail($data['issued_by']);
             $receiver = Employee::findOrFail($data['received_by']);
-            $expectedStatus = $type === 'ICS' ? 'available' : 'issued';
+            $ppe = in_array($type, ['PAR', 'RRPPE', 'PTR'], true);
+            $expectedStatus = in_array($type, ['ICS', 'PAR'], true) ? 'available' : 'issued';
             foreach ($records as $record) {
                 $current = $record->assignments()->orderByDesc('id')->lockForUpdate()->first();
-                if (! in_array($record->classification, [ItemClassification::SemiExpendableLow->value, ItemClassification::SemiExpendableHigh->value], true)
+                $classifications = $ppe ? [ItemClassification::Ppe->value] : [ItemClassification::SemiExpendableLow->value, ItemClassification::SemiExpendableHigh->value];
+                if (! in_array($record->classification, $classifications, true)
                     || (int) $record->fund_id !== (int) $fund->id || $record->status !== $expectedStatus
                     || ! $current || (int) $current->employee_id !== (int) $issuer->id
+                    || ($type === 'PTR' && (int) $current->employee_id === (int) $receiver->id && (int) $current->office_id === (int) $data['office_id'])
                     || $current->assigned_at->format('Y-m-d') > $data['document_date']
                     || $record->propertyCountItems()->whereHas('physicalCount', fn ($query) => $query->where('count_date', '>', $data['document_date']))->exists()) {
                     throw ValidationException::withMessages(['records' => 'Each selected item must be in the correct status, fund and issuer custody, and the date cannot precede its last custody change or physical count.']);
@@ -79,10 +82,15 @@ class SemiExpendableCustodyService
             foreach ($records as $record) {
                 $document->propertyDocumentItems()->create(['property_record_id' => $record->id]);
                 $record->assignments()->create([
-                    'employee_id' => $receiver->id, 'office_id' => $receiver->office_id,
+                    'employee_id' => $receiver->id, 'office_id' => $type === 'PTR' ? $data['office_id'] : $receiver->office_id,
                     'document_id' => $document->id, 'assigned_at' => $date,
                 ]);
-                $record->update(['status' => $type === 'ICS' ? 'issued' : 'available']);
+                if ($type === 'PTR') {
+                    $document->propertyTransfers()->create([
+                        'property_record_id' => $record->id, 'from_employee_id' => $issuer->id, 'to_employee_id' => $receiver->id,
+                    ]);
+                }
+                $record->update(['status' => in_array($type, ['ICS', 'PAR', 'PTR'], true) ? 'issued' : 'available']);
             }
             $document->update(['status' => 'posted', 'posted_at' => now()]);
 
@@ -100,7 +108,7 @@ class SemiExpendableCustodyService
 
         return app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($original, $data, $user): Document {
             $document = Document::whereKey($original->id)->lockForUpdate()->firstOrFail();
-            if (! in_array($document->type, ['ICS', 'RRSP'], true) || $document->status !== 'posted'
+            if (! in_array($document->type, ['ICS', 'RRSP', 'PAR', 'RRPPE', 'PTR'], true) || $document->status !== 'posted'
                 || $document->reversals()->exists() || $data['document_date'] < $document->document_date->format('Y-m-d')) {
                 throw ValidationException::withMessages(['document' => 'Only an unreversed posted custody document can be reversed on or after its date.']);
             }
@@ -114,7 +122,7 @@ class SemiExpendableCustodyService
             foreach ($records as $record) {
                 $current = $record->assignments()->orderByDesc('id')->lockForUpdate()->first();
                 $prior = $current ? $record->assignments()->where('id', '<', $current->id)->orderByDesc('id')->lockForUpdate()->first() : null;
-                $expectedStatus = $document->type === 'ICS' ? 'issued' : 'available';
+                $expectedStatus = in_array($document->type, ['ICS', 'PAR', 'PTR'], true) ? 'issued' : 'available';
                 if (! $current || $current->document_id !== $document->id || ! $prior || $record->status !== $expectedStatus
                     || $record->propertyCountItems()->where('property_assignment_id', $current->id)->exists()
                     || ! Employee::whereKey($prior->employee_id)->exists()) {
@@ -143,7 +151,7 @@ class SemiExpendableCustodyService
                     'employee_id' => $prior->employee_id, 'office_id' => $prior->office_id,
                     'document_id' => $reversal->id, 'assigned_at' => $date,
                 ]);
-                $record->update(['status' => $document->type === 'ICS' ? 'available' : 'issued']);
+                $record->update(['status' => in_array($document->type, ['ICS', 'PAR'], true) ? 'available' : 'issued']);
             }
             $reversal->update(['status' => 'posted', 'posted_at' => now()]);
 

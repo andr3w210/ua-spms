@@ -34,6 +34,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/semi-expendable/documents/{document}', [SemiExpendableController::class, 'document'])->name('semi-expendable.documents.show');
     Route::get('/semi-expendable/{propertyRecord}', [SemiExpendableController::class, 'show'])->name('semi-expendable.show');
     Route::post('/iars/{iar}/reconcile-semi', [SemiExpendableController::class, 'reconcile'])->name('iars.reconcile-semi');
+    Route::post('/iars/{iar}/reconcile-ppe', [SemiExpendableController::class, 'reconcilePpe'])->name('iars.reconcile-ppe');
     Route::resource('iars', IarController::class)->only(['index', 'create', 'store', 'show']);
     Route::post('/iars/{iar}/advance', [IarController::class, 'advance'])->name('iars.advance');
     Route::post('/iars/{iar}/reverse', [IarController::class, 'reverse'])->name('iars.reverse');

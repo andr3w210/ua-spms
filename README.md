@@ -63,8 +63,17 @@ Supply Officer can reverse IARs and RIS documents with a reason. Named reader
 roles can view them and the reports; Auditor is read-only. Count and property
 permissions are unchanged. IARs are created from pending PO lines, progress through
 draft, inspection and acceptance, and update PO balances when posted. Supply
-lines create stock receipts. Semi-expendable lines create property records and
-custody as described below; PPE property creation remains deferred to Stage 6.
+lines create stock receipts. Semi-expendable and PPE lines create one property
+record per whole unit with the IAR receiver as the initial custodian.
+Previously posted PPE lines without records can be reconciled from the IAR
+screen with a current custodian, date and reason. Partially populated lines
+require manual review.
+
+PPE support is still incomplete: the PPE screens, approved physical-count
+adjustments, available-for-use dates, depreciation posting and scheduling
+are not yet implemented. The depreciation calculation is not connected to
+records or the scheduler. Do not treat the current PPE records as a complete
+accounting or COA-compliant workflow.
 
 RIS issuance may be partial; the difference between requested and issued
 quantity is the shortfall. Stock is segregated by item and fund. Issues use

@@ -118,4 +118,12 @@ class SemiExpendableController extends Controller
 
         return back()->with('status', 'Semi-expendable receipt reconciled.');
     }
+
+    public function reconcilePpe(Request $request, Iar $iar, SemiExpendableReconciliationService $service): RedirectResponse
+    {
+        Gate::authorize('create', PhysicalCount::class);
+        $service->reconcilePpe($iar, $request->only(['document_date', 'custodian_id', 'reason']), $request->user());
+
+        return back()->with('status', 'PPE receipt reconciled.');
+    }
 }

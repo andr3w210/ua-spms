@@ -24,6 +24,7 @@ class IarService
         private DocumentNumberService $numbers,
         private StockService $stock,
         private SemiExpendableReceiptService $semiReceipts,
+        private PpeReceiptService $ppeReceipts,
     ) {}
 
     public function create(PurchaseOrder $purchaseOrder, array $data, User $user): Iar
@@ -167,15 +168,19 @@ class IarService
                     $beforeValue = bcadd(bcmul($before, $poLine->unit_cost, 5), '0.005', 2);
                     $afterValue = bcadd(bcmul($after, $poLine->unit_cost, 5), '0.005', 2);
                     $this->stock->receive($document, $line->item_id, (string) $line->quantity, $poLine->unit_cost, $line->id, bcsub($afterValue, $beforeValue, 2));
-                } elseif (in_array($poLine->classification, [ItemClassification::SemiExpendableLow, ItemClassification::SemiExpendableHigh], true)) {
+                } elseif (in_array($poLine->classification, [ItemClassification::SemiExpendableLow, ItemClassification::SemiExpendableHigh, ItemClassification::Ppe], true)) {
                     if ($receiver === null) {
                         $signatory = $document->signatories()->where('role', 'receiver')->first();
                         $receiver = $signatory ? Employee::withTrashed()->find($signatory->employee_id) : null;
                         if ($receiver === null) {
-                            throw ValidationException::withMessages(['receiver' => 'An active receiving custodian is required for semi-expendable property.']);
+                            throw ValidationException::withMessages(['receiver' => 'An active receiving custodian is required for property.']);
                         }
                     }
-                    $this->semiReceipts->createRecords($line, $document, $receiver);
+                    if ($poLine->classification === ItemClassification::Ppe) {
+                        $this->ppeReceipts->createRecords($line, $document, $receiver);
+                    } else {
+                        $this->semiReceipts->createRecords($line, $document, $receiver);
+                    }
                 }
                 $poLine->update(['quantity_received' => $after]);
             }

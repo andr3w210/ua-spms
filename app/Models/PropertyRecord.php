@@ -26,7 +26,11 @@ class PropertyRecord extends Model
 
     protected function casts(): array
     {
-        return ['acquisition_date' => 'date'];
+        return [
+            'acquisition_date' => 'date',
+            'acquisition_cost' => 'decimal:2',
+            'residual_value' => 'decimal:2',
+        ];
     }
 
     public function item(): BelongsTo

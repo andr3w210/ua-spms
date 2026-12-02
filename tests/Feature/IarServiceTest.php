@@ -121,6 +121,7 @@ class IarServiceTest extends TestCase
     public function test_property_delivery_is_recorded_without_supply_movement(): void
     {
         Setting::create(['key' => 'entity_name', 'value' => 'University of Antique']);
+        Setting::create(['key' => 'ppe_property_number_format', 'value' => 'PPE-YEAR-SERIAL']);
         $po = PurchaseOrder::factory()->create();
         $line = PurchaseOrderItem::factory()->create([
             'purchase_order_id' => $po->id, 'classification' => ItemClassification::Ppe,
@@ -129,7 +130,7 @@ class IarServiceTest extends TestCase
         $this->acceptAndPost($iar);
         $this->assertSame('2.000', $line->fresh()->quantity_received);
         $this->assertDatabaseCount('stock_movements', 0);
-        $this->assertDatabaseCount('property_records', 0);
+        $this->assertDatabaseCount('property_records', 2);
     }
 
     public function test_receipt_reversal_is_blocked_until_issues_are_reversed(): void

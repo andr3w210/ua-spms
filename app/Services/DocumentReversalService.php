@@ -56,9 +56,11 @@ class DocumentReversalService
                     ->orderBy('id')->lockForUpdate()->get();
                 foreach ($propertyRecords as $property) {
                     if ($property->trashed() || $property->status !== 'available'
-                        || ! in_array($property->classification, ['semi_expendable_low', 'semi_expendable_high'], true)
+                        || ! in_array($property->classification, ['semi_expendable_low', 'semi_expendable_high', 'ppe'], true)
                         || $property->assignments()->count() !== 1
+                        || ($property->classification === 'ppe' && $property->assignments()->where('document_id', '!=', $document->id)->exists())
                         || $property->propertyCountItems()->exists()
+                        || $property->depreciationEntries()->exists()
                         || $property->assignments()->where('assigned_at', '>', $data['document_date'])->exists()) {
                         throw ValidationException::withMessages(['document' => 'Property has subsequent custody or other activity and cannot be reversed with this IAR.']);
                     }

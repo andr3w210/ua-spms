@@ -13,6 +13,16 @@
             <table class="mt-4 w-full text-left text-sm"><thead><tr><th>Item</th><th>Quantity</th><th>Unit cost</th><th>Classification</th></tr></thead><tbody>@foreach ($iar->items as $line)<tr class="border-t"><td>{{ $line->item->name }}</td><td>{{ $line->quantity }}</td><td>{{ $line->unit_cost }}</td><td>{{ $line->purchaseOrderItem?->classification->value ?? 'Legacy' }}</td></tr>@endforeach</tbody></table>
         </div>
         @can('create', \App\Models\PhysicalCount::class)
+            @if ($iar->document->status === 'posted' && $iar->document->reversals->isEmpty() && $iar->items->contains(fn ($line) => $line->purchaseOrderItem?->classification === \App\Enums\ItemClassification::Ppe && ! $line->propertyRecords()->withTrashed()->exists()))
+                <form method="POST" action="{{ route('iars.reconcile-ppe', $iar) }}" class="space-y-3 rounded bg-white p-4">
+                    @csrf
+                    <h3 class="font-semibold">Reconcile previously received PPE</h3>
+                    <label>Reconciliation date <input type="date" name="document_date" required class="rounded border-gray-300"></label>
+                    <label>Current custodian <select name="custodian_id" required class="rounded border-gray-300"><option value="">Select</option>@foreach ($employees as $employee)<option value="{{ $employee->id }}">{{ $employee->name }}</option>@endforeach</select></label>
+                    <label>Reason <input name="reason" required class="rounded border-gray-300"></label>
+                    <x-primary-button>Reconcile</x-primary-button>
+                </form>
+            @endif
             @if ($iar->document->status === 'posted' && $iar->document->reversals->isEmpty() && $iar->items->contains(fn ($line) => in_array($line->purchaseOrderItem?->classification, [\App\Enums\ItemClassification::SemiExpendableLow, \App\Enums\ItemClassification::SemiExpendableHigh], true) && ! $line->propertyRecords()->withTrashed()->exists()))
                 <form method="POST" action="{{ route('iars.reconcile-semi', $iar) }}" class="space-y-3 rounded bg-white p-4">
                     @csrf

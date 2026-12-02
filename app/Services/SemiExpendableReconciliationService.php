@@ -18,9 +18,23 @@ use Spatie\Activitylog\Support\CauserResolver;
 
 class SemiExpendableReconciliationService
 {
-    public function __construct(private DocumentNumberService $numbers, private SemiExpendableReceiptService $receipts) {}
+    public function __construct(
+        private DocumentNumberService $numbers,
+        private SemiExpendableReceiptService $receipts,
+        private PpeReceiptService $ppeReceipts,
+    ) {}
 
     public function reconcile(Iar $iar, array $data, User $user): Document
+    {
+        return $this->reconcileProperty($iar, $data, $user, false);
+    }
+
+    public function reconcilePpe(Iar $iar, array $data, User $user): Document
+    {
+        return $this->reconcileProperty($iar, $data, $user, true);
+    }
+
+    private function reconcileProperty(Iar $iar, array $data, User $user, bool $ppe): Document
     {
         $data = Validator::make($data, [
             'document_date' => ['required', 'date_format:Y-m-d'],
@@ -28,7 +42,7 @@ class SemiExpendableReconciliationService
             'reason' => ['required', 'string', 'max:2000'],
         ])->validate();
 
-        return app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($iar, $data, $user): Document {
+        return app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($iar, $data, $user, $ppe): Document {
             $original = Document::whereKey($iar->document_id)->lockForUpdate()->firstOrFail();
             if ($original->status !== 'posted' || $original->reversals()->exists()
                 || $data['document_date'] < $original->document_date->format('Y-m-d')) {
@@ -36,11 +50,11 @@ class SemiExpendableReconciliationService
             }
             Fund::whereKey($original->fund_id)->lockForUpdate()->firstOrFail();
             $lines = $iar->items()->with('purchaseOrderItem')->orderBy('id')->lockForUpdate()->get()
-                ->filter(fn ($line) => $line->purchaseOrderItem && in_array($line->purchaseOrderItem->classification, [
-                    ItemClassification::SemiExpendableLow, ItemClassification::SemiExpendableHigh,
-                ], true));
+                ->filter(fn ($line) => $line->purchaseOrderItem && in_array($line->purchaseOrderItem->classification, $ppe
+                    ? [ItemClassification::Ppe]
+                    : [ItemClassification::SemiExpendableLow, ItemClassification::SemiExpendableHigh], true));
             if ($lines->isEmpty()) {
-                throw ValidationException::withMessages(['items' => 'This IAR has no semi-expendable lines.']);
+                throw ValidationException::withMessages(['items' => 'This IAR has no matching property lines.']);
             }
             $pending = $lines->filter(fn ($line) => ! $line->propertyRecords()->withTrashed()->exists());
             foreach ($lines->diff($pending) as $line) {
@@ -49,7 +63,7 @@ class SemiExpendableReconciliationService
                 }
             }
             if ($pending->isEmpty()) {
-                throw ValidationException::withMessages(['items' => 'All semi-expendable lines have already been reconciled.']);
+                throw ValidationException::withMessages(['items' => 'All matching property lines have already been reconciled.']);
             }
             $custodian = Employee::findOrFail($data['custodian_id']);
             $date = CarbonImmutable::createFromFormat('!Y-m-d', $data['document_date']);
@@ -65,7 +79,11 @@ class SemiExpendableReconciliationService
             ]);
             PropertyReconciliation::create(['document_id' => $reconciliation->id, 'iar_id' => $iar->id, 'reason' => $data['reason']]);
             foreach ($pending as $line) {
-                $this->receipts->createRecords($line, $original, $custodian, $reconciliation);
+                if ($ppe) {
+                    $this->ppeReceipts->createRecords($line, $original, $custodian, $reconciliation);
+                } else {
+                    $this->receipts->createRecords($line, $original, $custodian, $reconciliation);
+                }
             }
             $reconciliation->update(['status' => 'posted', 'posted_at' => now()]);
 
