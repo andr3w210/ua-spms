@@ -11,14 +11,14 @@
         @if ($record->iarItem)<p>IAR: <a class="text-indigo-700" href="{{ route('iars.show', $record->iarItem->iar) }}">{{ $record->iarItem->iar->document->document_number }}</a></p>@endif
         <h3 class="mt-4 font-semibold">Custody history</h3>
         <table class="mt-2 w-full text-left text-sm"><thead><tr><th>Date</th><th>Accountable officer</th><th>Office</th><th>Document</th></tr></thead><tbody>
-            @foreach ($record->assignments->sortBy('id') as $assignment)<tr class="border-t"><td>{{ $assignment->assigned_at->format('Y-m-d') }}</td><td>{{ $assignment->employee->name }}</td><td>{{ $assignment->office->name }}</td><td>{{ $assignment->document->document_number }}</td></tr>@endforeach
+            @foreach ($record->assignments->sortBy('id') as $assignment)<tr class="border-t"><td>{{ $assignment->assigned_at->format('Y-m-d') }}</td><td>{{ $assignment->employee->name }} @if ($assignment->custody_state === 'ended')(operational custody ended)@endif</td><td>{{ $assignment->office->name }}</td><td>{{ $assignment->document->document_number }}</td></tr>@endforeach
         </tbody></table>
         <h3 class="mt-4 font-semibold">Depreciation entries</h3>
         <table class="mt-2 w-full text-left text-sm"><thead><tr><th>Period</th><th>Document</th><th>Amount</th><th>Reversal</th></tr></thead><tbody>
             @forelse ($record->depreciationEntries as $entry)<tr class="border-t"><td>{{ $entry->period->format('Y-m') }}</td><td>{{ $entry->document->document_number }}</td><td>{{ $entry->amount }}</td><td>@if ($entry->reversal){{ $entry->reversal->document->document_number }}: {{ $entry->reversal->amount }}@else - @endif</td></tr>@empty<tr><td colspan="4">No posted depreciation entries.</td></tr>@endforelse
         </tbody></table>
         @can('manageDepreciation', \App\Models\PropertyRecord::class)
-            @if (! $record->available_for_use_date && in_array($record->status, ['available', 'issued', 'missing']))
+            @if (! $record->available_for_use_date && in_array($record->status, ['available', 'issued', 'missing', 'damaged']))
                 <form method="POST" action="{{ route('ppe.depreciation.activate', $record) }}" class="mt-4 space-y-2">
                     @csrf
                     <label>Available-for-use date <input type="date" name="available_for_use_date" required class="rounded border-gray-300"></label>

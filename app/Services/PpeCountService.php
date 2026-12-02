@@ -27,7 +27,7 @@ class PpeCountService
     public function records(int $fundId, int $officeId, bool $lock = false): Collection
     {
         $query = PropertyRecord::where('fund_id', $fundId)->where('classification', 'ppe')
-            ->whereIn('status', ['available', 'issued'])->orderBy('id');
+            ->whereIn('status', ['available', 'issued', 'damaged'])->orderBy('id');
         if ($lock) {
             $query->lockForUpdate();
         }
@@ -255,7 +255,7 @@ class PpeCountService
                 $record = $records[$line->property_record_id];
                 $assignment = $record->assignments()->orderByDesc('id')->lockForUpdate()->first();
                 if ($record->status !== 'missing' || ! $assignment || (int) $assignment->id !== (int) $line->property_assignment_id
-                    || ! in_array($line->status_at_count, ['available', 'issued'], true)
+                    || ! in_array($line->status_at_count, ['available', 'issued', 'damaged'], true)
                     || $record->propertyCountItems()->where('id', '>', $line->id)->exists()) {
                     throw ValidationException::withMessages(['items' => 'Later property or count activity prevents reversal.']);
                 }

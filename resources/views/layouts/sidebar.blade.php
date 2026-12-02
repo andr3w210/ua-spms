@@ -23,7 +23,7 @@
             <a class="block rounded px-6 py-1 hover:bg-slate-700" href="{{ route('ppe.depreciation.schedule') }}">Depreciation schedule</a>
         @endif
         @if (auth()->user()->hasAnyRole(\App\Support\Roles::viewRoles()))
-            <span class="block px-3 py-2 text-slate-400">Disposal <span class="text-xs">(planned)</span></span>
+            <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('disposal.index') }}">Loss and disposal</a>
         @endif
         @if (auth()->user()->hasAnyRole(\App\Support\Roles::reportRoles()))
             <span class="block px-3 py-2 text-slate-400">Reports <span class="text-xs">(planned)</span></span>

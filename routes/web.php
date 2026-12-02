@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DepreciationController;
+use App\Http\Controllers\DisposalController;
 use App\Http\Controllers\IarController;
 use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\MasterDataController;
@@ -26,6 +27,28 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/disposal', [DisposalController::class, 'index'])->name('disposal.index');
+    Route::get('/disposal/loss/create', [DisposalController::class, 'createLoss'])->name('disposal.loss.create');
+    Route::post('/disposal/loss', [DisposalController::class, 'storeLoss'])->name('disposal.loss.store');
+    Route::get('/disposal/loss/{lossReport}', [DisposalController::class, 'showLoss'])->name('disposal.loss.show');
+    Route::post('/disposal/loss/{lossReport}/submit', [DisposalController::class, 'submitLoss'])->name('disposal.loss.submit');
+    Route::post('/disposal/loss/{lossReport}/approve', [DisposalController::class, 'approveLoss'])->name('disposal.loss.approve');
+    Route::post('/disposal/loss/{lossReport}/reverse', [DisposalController::class, 'reverseLoss'])->name('disposal.loss.reverse');
+    Route::post('/disposal/loss/{lossReport}/relief', [DisposalController::class, 'recordRelief'])->name('disposal.loss.relief');
+    Route::post('/disposal/loss/{lossReport}/relief/reverse', [DisposalController::class, 'reverseRelief'])->name('disposal.loss.relief.reverse');
+    Route::get('/disposal/iirup/create', [DisposalController::class, 'createDisposal'])->name('disposal.iirup.create');
+    Route::post('/disposal/iirup', [DisposalController::class, 'storeDisposal'])->name('disposal.iirup.store');
+    Route::get('/disposal/iirup/{disposal}', [DisposalController::class, 'showDisposal'])->name('disposal.iirup.show');
+    Route::post('/disposal/iirup/{disposal}/submit', [DisposalController::class, 'submitDisposal'])->name('disposal.iirup.submit');
+    Route::post('/disposal/iirup/{disposal}/review', [DisposalController::class, 'reviewDisposal'])->name('disposal.iirup.review');
+    Route::post('/disposal/iirup/{disposal}/approve', [DisposalController::class, 'approveDisposal'])->name('disposal.iirup.approve');
+    Route::post('/disposal/iirup/{disposal}/reverse', [DisposalController::class, 'reverseDisposal'])->name('disposal.iirup.reverse');
+    Route::get('/disposal/waste/create', [DisposalController::class, 'createWaste'])->name('disposal.waste.create');
+    Route::post('/disposal/waste', [DisposalController::class, 'storeWaste'])->name('disposal.waste.store');
+    Route::get('/disposal/waste/{document}', [DisposalController::class, 'showWaste'])->name('disposal.waste.show');
+    Route::post('/disposal/waste/{document}/submit', [DisposalController::class, 'submitWaste'])->name('disposal.waste.submit');
+    Route::post('/disposal/waste/{document}/approve', [DisposalController::class, 'approveWaste'])->name('disposal.waste.approve');
+    Route::post('/disposal/waste/{document}/reverse', [DisposalController::class, 'reverseWaste'])->name('disposal.waste.reverse');
     Route::get('/ppe', [PpeController::class, 'index'])->name('ppe.index');
     Route::get('/ppe/registry', [PpeController::class, 'registry'])->name('ppe.registry');
     Route::get('/ppe/depreciation/schedule', [DepreciationController::class, 'schedule'])->name('ppe.depreciation.schedule');

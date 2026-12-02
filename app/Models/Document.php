@@ -119,6 +119,16 @@ class Document extends Model
         return $this->hasOne(Disposal::class);
     }
 
+    public function lossReport(): HasOne
+    {
+        return $this->hasOne(LossReport::class);
+    }
+
+    public function wasteItems(): HasMany
+    {
+        return $this->hasMany(WasteItem::class);
+    }
+
     public function physicalCount(): HasOne
     {
         return $this->hasOne(PhysicalCount::class);

@@ -8,7 +8,7 @@
             @if ($record->iarItem)<p>IAR: <a class="text-indigo-700" href="{{ route('iars.show', $record->iarItem->iar) }}">{{ $record->iarItem->iar->document->document_number }}</a></p>@endif
             <h3 class="mt-4 font-semibold">Custody history</h3>
             <table class="mt-2 w-full text-left text-sm"><thead><tr><th>Date</th><th>Accountable officer</th><th>Office</th><th>Document</th></tr></thead><tbody>
-                @foreach ($record->assignments->sortBy('id') as $assignment)<tr class="border-t"><td>{{ $assignment->assigned_at->format('Y-m-d') }}</td><td>{{ $assignment->employee->name }}</td><td>{{ $assignment->office->name }}</td><td>{{ $assignment->document->document_number }}</td></tr>@endforeach
+                @foreach ($record->assignments->sortBy('id') as $assignment)<tr class="border-t"><td>{{ $assignment->assigned_at->format('Y-m-d') }}</td><td>{{ $assignment->employee->name }} @if ($assignment->custody_state === 'ended')(operational custody ended)@endif</td><td>{{ $assignment->office->name }}</td><td>{{ $assignment->document->document_number }}</td></tr>@endforeach
             </tbody></table>
         </div>
     </div>

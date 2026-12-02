@@ -26,7 +26,7 @@ class SemiExpendableCountService
     {
         $query = PropertyRecord::where('fund_id', $fundId)
             ->whereIn('classification', ['semi_expendable_low', 'semi_expendable_high'])
-            ->whereIn('status', ['available', 'issued'])->orderBy('id');
+            ->whereIn('status', ['available', 'issued', 'damaged'])->orderBy('id');
         if ($lock) {
             $query->lockForUpdate();
         }

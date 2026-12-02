@@ -48,7 +48,7 @@ class DepreciationController extends Controller
         $rows = $records->getCollection()->map(function ($record) use ($calculator, $period): array {
             $formula = null;
             if ($record->available_for_use_date && $record->useful_life_months && $record->residual_value !== null
-                && in_array($record->status, ['available', 'issued', 'missing'], true)) {
+                && in_array($record->status, ['available', 'issued', 'missing', 'damaged'], true)) {
                 $formula = $calculator->amount((string) $record->acquisition_cost, (string) $record->residual_value,
                     (int) $record->useful_life_months, CarbonImmutable::parse($record->available_for_use_date), $period);
             }

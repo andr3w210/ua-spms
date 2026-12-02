@@ -32,9 +32,9 @@ class DocumentReversalService
 
         return app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($original, $data, $user): Document {
             $document = Document::whereKey($original->id)->lockForUpdate()->firstOrFail();
-            if ($document->status !== 'posted' || ! in_array($document->type, ['IAR', 'RIS', 'ADJ'], true)
+            if ($document->status !== 'posted' || ! in_array($document->type, ['IAR', 'RIS', 'ADJ', 'WMR'], true)
                 || $document->reverses_document_id !== null || $document->reversals()->exists()) {
-                throw ValidationException::withMessages(['document' => 'Only an unreversed posted IAR, RIS or adjustment can be reversed.']);
+                throw ValidationException::withMessages(['document' => 'Only an unreversed posted IAR, RIS, WMR or adjustment can be reversed.']);
             }
             if ($data['document_date'] < $document->document_date->format('Y-m-d')) {
                 throw ValidationException::withMessages(['document_date' => 'The reversal cannot precede the original document.']);

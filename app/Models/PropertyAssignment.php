@@ -23,7 +23,7 @@ class PropertyAssignment extends Model
         });
     }
 
-    protected $fillable = ['property_record_id', 'employee_id', 'office_id', 'document_id', 'assigned_at', 'ended_at'];
+    protected $fillable = ['property_record_id', 'employee_id', 'office_id', 'document_id', 'assigned_at', 'ended_at', 'custody_state'];
 
     protected function documentIdForGuard(bool $original): ?int
     {

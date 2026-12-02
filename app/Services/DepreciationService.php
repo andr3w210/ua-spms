@@ -31,7 +31,7 @@ class DepreciationService
         ])->validate();
         app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($property, $availableDate, $user): void {
             $record = PropertyRecord::whereKey($property->id)->lockForUpdate()->firstOrFail();
-            if ($record->classification !== 'ppe' || ! in_array($record->status, ['available', 'issued', 'missing'], true)
+            if ($record->classification !== 'ppe' || ! in_array($record->status, ['available', 'issued', 'missing', 'damaged'], true)
                 || $record->available_for_use_date !== null || $availableDate < $record->acquisition_date->format('Y-m-d')
                 || $record->depreciationEntries()->exists()) {
                 throw ValidationException::withMessages(['available_for_use_date' => 'An unactivated PPE asset with no depreciation history and a date on or after acquisition is required.']);
@@ -82,7 +82,7 @@ class DepreciationService
 
                     continue;
                 }
-                if (! in_array($record->status, ['available', 'issued', 'missing'], true)
+                if (! in_array($record->status, ['available', 'issued', 'missing', 'damaged'], true)
                     || ! $record->useful_life_months || $record->residual_value === null) {
                     throw new RuntimeException("PPE {$record->property_number} has invalid status or depreciation estimates.");
                 }
