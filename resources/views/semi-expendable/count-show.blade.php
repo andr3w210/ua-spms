@@ -12,7 +12,7 @@
             @foreach ($count->propertyItems as $line)<tr class="border-t"><td><a class="text-indigo-700" href="{{ route('semi-expendable.show', $line->propertyRecord) }}">{{ $line->propertyRecord->property_number }}</a></td><td>{{ $line->propertyRecord->item->name }}</td><td>{{ $line->assignment->employee->name }}</td><td>{{ $line->found ? 'Found' : 'Missing' }}</td><td>{{ $line->remarks }}</td></tr>@endforeach
         </tbody></table>
     </div>
-    @can('create', \App\Models\Iar::class)
+    @can('create', \App\Models\PhysicalCount::class)
         @if ($count->document->reversals->isEmpty())
             <form method="POST" action="{{ route('semi-expendable.counts.reverse', $count) }}" class="mt-4 space-y-3 rounded bg-white p-4">
                 @csrf

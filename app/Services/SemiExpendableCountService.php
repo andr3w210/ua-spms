@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Spatie\Activitylog\Support\CauserResolver;
 
 class SemiExpendableCountService
 {
@@ -60,7 +61,7 @@ class SemiExpendableCountService
             'items.*.remarks' => ['nullable', 'string', 'max:2000'],
         ])->validate();
 
-        return DB::transaction(function () use ($data, $user): PhysicalCount {
+        return app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($data, $user): PhysicalCount {
             $fund = Fund::whereKey($data['fund_id'])->lockForUpdate()->firstOrFail();
             $records = $this->records($fund->id, (int) $data['office_id'], true)->keyBy('id');
             if ($records->count() !== count($data['items'])) {
@@ -98,7 +99,7 @@ class SemiExpendableCountService
             $document->update(['status' => 'posted', 'posted_at' => now()]);
 
             return $count;
-        });
+        }));
     }
 
     public function reverse(PhysicalCount $count, array $data, User $user): Document
@@ -109,7 +110,7 @@ class SemiExpendableCountService
             'signatory_id' => ['required', 'integer', Rule::exists('employees', 'id')->whereNull('deleted_at')],
         ])->validate();
 
-        return DB::transaction(function () use ($count, $data, $user): Document {
+        return app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($count, $data, $user): Document {
             $document = Document::whereKey($count->document_id)->lockForUpdate()->firstOrFail();
             if ($document->type !== 'RPCSP' || $document->status !== 'posted' || $document->reversals()->exists()
                 || $data['document_date'] < $document->document_date->format('Y-m-d')) {
@@ -132,6 +133,6 @@ class SemiExpendableCountService
             $reversal->update(['status' => 'posted', 'posted_at' => now()]);
 
             return $reversal;
-        });
+        }));
     }
 }

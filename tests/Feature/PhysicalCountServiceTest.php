@@ -21,6 +21,12 @@ class PhysicalCountServiceTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
+
     private function data(Fund $fund, Item $item, string $counted): array
     {
         $employee = Employee::factory()->create();
@@ -41,7 +47,7 @@ class PhysicalCountServiceTest extends TestCase
         $user = User::factory()->create();
         $service = app(PhysicalCountService::class);
         $count = $service->create($this->data($fund, $item, '3'), $user);
-        $service->submit($count);
+        $service->submit($count, User::findOrFail($count->document->created_by));
         $service->approve($count, '2026-01-02', $user);
 
         $this->assertSame('posted', $count->document->fresh()->status);
@@ -68,7 +74,7 @@ class PhysicalCountServiceTest extends TestCase
         $data['items'][0]['adjustment_unit_cost'] = '12.50';
         $data['items'][0]['valuation_basis'] = 'Approved count valuation';
         $count = $service->create($data, $user);
-        $service->submit($count);
+        $service->submit($count, User::findOrFail($count->document->created_by));
         $service->approve($count, '2026-01-02', $user);
         $movement = Document::findOrFail($count->fresh()->adjustment_document_id)->stockMovements()->firstOrFail();
         $this->assertEquals(2, $movement->quantity);
@@ -85,7 +91,7 @@ class PhysicalCountServiceTest extends TestCase
         $stock->receive(Document::factory()->create(['fund_id' => $fund->id, 'document_date' => '2026-01-01']), $item->id, '5', '10');
         $service = app(PhysicalCountService::class);
         $count = $service->create($this->data($fund, $item, '4'), $user);
-        $service->submit($count);
+        $service->submit($count, User::findOrFail($count->document->created_by));
         $stock->issue(Document::factory()->create(['fund_id' => $fund->id, 'document_date' => '2026-01-02']), $item->id, '1');
         try {
             $service->approve($count, '2026-01-02', $user);
@@ -106,7 +112,7 @@ class PhysicalCountServiceTest extends TestCase
         app(StockService::class)->receive(Document::factory()->create(['fund_id' => $fund->id, 'document_date' => '2026-01-01']), $item->id, '5', '10');
         $service = app(PhysicalCountService::class);
         $count = $service->create($this->data($fund, $item, '3'), $user);
-        $service->submit($count);
+        $service->submit($count, User::findOrFail($count->document->created_by));
         $service->approve($count, '2026-01-02', $user);
         $adjustment = Document::findOrFail($count->fresh()->adjustment_document_id);
         $reversal = app(DocumentReversalService::class)->reverse($adjustment, [

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use LogicException;
+use Spatie\Activitylog\Support\CauserResolver;
 
 class PhysicalCountService
 {
@@ -37,7 +38,7 @@ class PhysicalCountService
             'items.*.remarks' => ['nullable', 'string', 'max:2000'],
         ])->validate();
 
-        return DB::transaction(function () use ($data, $user): PhysicalCount {
+        return app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($data, $user): PhysicalCount {
             $fund = Fund::findOrFail($data['fund_id']);
             $this->stock->lockStock($fund->id, array_column($data['items'], 'item_id'));
             $entityName = Setting::where('key', 'entity_name')->value('value');
@@ -82,24 +83,24 @@ class PhysicalCountService
             }
 
             return $count;
-        });
+        }));
     }
 
-    public function submit(PhysicalCount $count): void
+    public function submit(PhysicalCount $count, User $user): void
     {
-        DB::transaction(function () use ($count): void {
+        app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($count): void {
             $document = Document::whereKey($count->document_id)->lockForUpdate()->firstOrFail();
             if ($document->status !== 'draft') {
                 throw ValidationException::withMessages(['status' => 'Only a draft count can be submitted.']);
             }
             $document->update(['status' => 'submitted']);
-        });
+        }));
     }
 
     public function approve(PhysicalCount $count, string $adjustmentDate, User $user): void
     {
         Validator::make(['adjustment_date' => $adjustmentDate], ['adjustment_date' => ['required', 'date_format:Y-m-d']])->validate();
-        DB::transaction(function () use ($count, $adjustmentDate, $user): void {
+        app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($count, $adjustmentDate, $user): void {
             $document = Document::whereKey($count->document_id)->lockForUpdate()->firstOrFail();
             if ($document->status !== 'submitted' || $adjustmentDate < $document->document_date->format('Y-m-d')) {
                 throw ValidationException::withMessages(['status' => 'A submitted count and an adjustment date on or after the count date are required.']);
@@ -146,6 +147,6 @@ class PhysicalCountService
                 $count->update(['adjustment_document_id' => $adjustment->id]);
             }
             $document->update(['status' => 'posted', 'posted_at' => now()]);
-        });
+        }));
     }
 }

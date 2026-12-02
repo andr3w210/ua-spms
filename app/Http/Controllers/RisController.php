@@ -27,9 +27,14 @@ class RisController extends Controller
     public function create(): View
     {
         Gate::authorize('create', Ris::class);
+        $user = request()->user();
+        $offices = Office::orderBy('name');
+        if (! $user->hasAnyRole(['Admin', 'Supply Officer'])) {
+            $offices->whereKey($user->employee?->office_id);
+        }
 
         return view('ris.create', [
-            'funds' => Fund::orderBy('name')->get(), 'offices' => Office::orderBy('name')->get(),
+            'funds' => Fund::orderBy('name')->get(), 'offices' => $offices->get(),
             'employees' => Employee::orderBy('name')->get(),
             'items' => Item::whereHas('stockMovements', fn ($query) => $query->where('quantity', '>', 0))
                 ->with('unit')->orderBy('name')->get(),
@@ -38,6 +43,7 @@ class RisController extends Controller
 
     public function store(StoreRisRequest $request, RisService $service): RedirectResponse
     {
+        Gate::authorize('createForOffice', [Ris::class, (int) $request->validated('office_id')]);
         $ris = $service->create($request->validated(), $request->user());
 
         return redirect()->route('ris.show', $ris)->with('status', 'RIS draft created.');
@@ -53,25 +59,25 @@ class RisController extends Controller
 
     public function advance(Request $request, Ris $ris, RisService $service): RedirectResponse
     {
-        Gate::authorize('update', $ris);
         $data = $request->validate(['status' => ['required', 'in:submitted,approved']]);
-        $service->advance($ris, $data['status']);
+        Gate::authorize($data['status'] === 'submitted' ? 'submit' : 'approve', $ris);
+        $service->advance($ris, $data['status'], $request->user());
 
         return back()->with('status', 'RIS status updated.');
     }
 
     public function issue(Request $request, Ris $ris, RisService $service): RedirectResponse
     {
-        Gate::authorize('update', $ris);
+        Gate::authorize('issue', $ris);
         $data = $request->validate(['quantities' => ['required', 'array']]);
-        $service->issue($ris, $data['quantities']);
+        $service->issue($ris, $data['quantities'], $request->user());
 
         return back()->with('status', 'RIS issued.');
     }
 
     public function reverse(Request $request, Ris $ris, DocumentReversalService $service): RedirectResponse
     {
-        Gate::authorize('update', $ris);
+        Gate::authorize('reverse', $ris);
         $service->reverse($ris->document, $request->only(['document_date', 'reason', 'signatory_id']), $request->user());
 
         return back()->with('status', 'RIS reversal posted.');

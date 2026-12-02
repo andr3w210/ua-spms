@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\Fund;
 use App\Models\Iar;
 use App\Models\Office;
+use App\Models\PhysicalCount;
 use App\Models\PropertyDocumentItem;
 use App\Models\PropertyRecord;
 use App\Services\SemiExpendableCustodyService;
@@ -39,7 +40,7 @@ class SemiExpendableController extends Controller
 
     public function create(Request $request): View
     {
-        Gate::authorize('create', Iar::class);
+        Gate::authorize('create', PhysicalCount::class);
         $data = $request->validate(['type' => ['required', 'in:ICS,RRSP']]);
 
         return view('semi-expendable.create', [
@@ -53,7 +54,7 @@ class SemiExpendableController extends Controller
 
     public function store(Request $request, SemiExpendableCustodyService $service): RedirectResponse
     {
-        Gate::authorize('create', Iar::class);
+        Gate::authorize('create', PhysicalCount::class);
         $type = $request->validate(['type' => ['required', 'in:ICS,RRSP']])['type'];
         $document = $service->post($type, $request->only(['document_date', 'fund_id', 'office_id', 'responsibility_center_code', 'issued_by', 'received_by', 'records']), $request->user());
 
@@ -72,7 +73,7 @@ class SemiExpendableController extends Controller
 
     public function reverse(Request $request, Document $document, SemiExpendableCustodyService $service): RedirectResponse
     {
-        Gate::authorize('create', Iar::class);
+        Gate::authorize('create', PhysicalCount::class);
         $reversal = $service->reverse($document, $request->only(['document_date', 'reason', 'signatory_id']), $request->user());
 
         return redirect()->route('semi-expendable.documents.show', $reversal)->with('status', 'Custody reversal posted.');
@@ -112,7 +113,7 @@ class SemiExpendableController extends Controller
 
     public function reconcile(Request $request, Iar $iar, SemiExpendableReconciliationService $service): RedirectResponse
     {
-        Gate::authorize('update', $iar);
+        Gate::authorize('create', PhysicalCount::class);
         $service->reconcile($iar, $request->only(['document_date', 'custodian_id', 'reason']), $request->user());
 
         return back()->with('status', 'Semi-expendable receipt reconciled.');

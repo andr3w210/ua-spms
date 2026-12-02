@@ -57,12 +57,16 @@ class IarController extends Controller
 
     public function advance(Request $request, Iar $iar, IarService $service): RedirectResponse
     {
-        Gate::authorize('update', $iar);
         $data = $request->validate(['status' => ['required', 'in:for_inspection,accepted,posted']]);
+        Gate::authorize(match ($data['status']) {
+            'for_inspection' => 'submit',
+            'accepted' => 'accept',
+            'posted' => 'post',
+        }, $iar);
         if ($data['status'] === 'posted') {
-            $service->post($iar);
+            $service->post($iar, $request->user());
         } else {
-            $service->advance($iar, $data['status']);
+            $service->advance($iar, $data['status'], $request->user());
         }
 
         return back()->with('status', 'IAR status updated.');
@@ -70,7 +74,7 @@ class IarController extends Controller
 
     public function reverse(Request $request, Iar $iar, DocumentReversalService $service): RedirectResponse
     {
-        Gate::authorize('update', $iar);
+        Gate::authorize('reverse', $iar);
         $service->reverse($iar->document, $request->only(['document_date', 'reason', 'signatory_id']), $request->user());
 
         return back()->with('status', 'IAR reversal posted.');

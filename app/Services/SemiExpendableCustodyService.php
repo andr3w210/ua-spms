@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Spatie\Activitylog\Support\CauserResolver;
 
 class SemiExpendableCustodyService
 {
@@ -36,7 +37,7 @@ class SemiExpendableCustodyService
             'records.*' => ['required', 'integer', 'distinct', Rule::exists('property_records', 'id')->whereNull('deleted_at')],
         ])->validate();
 
-        return DB::transaction(function () use ($type, $data, $user): Document {
+        return app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($type, $data, $user): Document {
             $fund = Fund::whereKey($data['fund_id'])->lockForUpdate()->firstOrFail();
             $ids = $data['records'];
             sort($ids, SORT_NUMERIC);
@@ -86,7 +87,7 @@ class SemiExpendableCustodyService
             $document->update(['status' => 'posted', 'posted_at' => now()]);
 
             return $document;
-        });
+        }));
     }
 
     public function reverse(Document $original, array $data, User $user): Document
@@ -97,7 +98,7 @@ class SemiExpendableCustodyService
             'signatory_id' => ['required', 'integer', Rule::exists('employees', 'id')->whereNull('deleted_at')],
         ])->validate();
 
-        return DB::transaction(function () use ($original, $data, $user): Document {
+        return app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($original, $data, $user): Document {
             $document = Document::whereKey($original->id)->lockForUpdate()->firstOrFail();
             if (! in_array($document->type, ['ICS', 'RRSP'], true) || $document->status !== 'posted'
                 || $document->reversals()->exists() || $data['document_date'] < $document->document_date->format('Y-m-d')) {
@@ -147,6 +148,6 @@ class SemiExpendableCustodyService
             $reversal->update(['status' => 'posted', 'posted_at' => now()]);
 
             return $reversal;
-        });
+        }));
     }
 }

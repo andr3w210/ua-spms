@@ -17,6 +17,12 @@ class InventoryReportServiceTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
+
     public function test_ledger_and_rsmi_include_fifo_values_and_reversals(): void
     {
         $fund = Fund::factory()->create();

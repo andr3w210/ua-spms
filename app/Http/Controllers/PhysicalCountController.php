@@ -52,11 +52,11 @@ class PhysicalCountController extends Controller
         return view('physical-counts.show', ['count' => $physicalCount, 'employees' => Employee::orderBy('name')->get()]);
     }
 
-    public function submit(PhysicalCount $physicalCount, PhysicalCountService $service): RedirectResponse
+    public function submit(Request $request, PhysicalCount $physicalCount, PhysicalCountService $service): RedirectResponse
     {
         Gate::authorize('update', $physicalCount);
         abort_unless($physicalCount->document->type === 'RPCI', 404);
-        $service->submit($physicalCount);
+        $service->submit($physicalCount, $request->user());
 
         return back()->with('status', 'Count submitted.');
     }

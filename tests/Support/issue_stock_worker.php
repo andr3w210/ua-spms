@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Ris;
+use App\Models\User;
 use App\Services\RisService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +24,7 @@ if (trim((string) fgets(STDIN)) !== 'GO') {
     exit(1);
 }
 try {
-    app(RisService::class)->issue($ris, [$line->id => '1']);
+    app(RisService::class)->issue($ris, [$line->id => '1'], User::findOrFail((int) $argv[2]));
     fwrite(STDOUT, "ISSUED\n");
 } catch (ValidationException $exception) {
     if (! array_key_exists('quantity', $exception->errors())) {

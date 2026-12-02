@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Spatie\Activitylog\Support\CauserResolver;
 
 class IarService
 {
@@ -42,7 +43,7 @@ class IarService
             'items.*.quantity' => ['required', 'regex:/^\d{1,9}(?:\.\d{1,3})?$/', 'numeric', 'gt:0'],
         ])->validate();
 
-        return DB::transaction(function () use ($purchaseOrder, $data, $user): Iar {
+        return app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($purchaseOrder, $data, $user): Iar {
             $po = PurchaseOrder::whereKey($purchaseOrder->id)->lockForUpdate()->firstOrFail();
             if ($po->status === PurchaseOrderStatus::Cancelled) {
                 throw ValidationException::withMessages(['purchase_order' => 'A cancelled PO cannot be received.']);
@@ -114,24 +115,24 @@ class IarService
             }
 
             return $iar;
-        });
+        }));
     }
 
-    public function advance(Iar $iar, string $next): void
+    public function advance(Iar $iar, string $next, User $user): void
     {
-        DB::transaction(function () use ($iar, $next): void {
+        app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($iar, $next): void {
             $document = Document::whereKey($iar->document_id)->lockForUpdate()->firstOrFail();
             $allowed = ['draft' => 'for_inspection', 'for_inspection' => 'accepted'];
             if (($allowed[$document->status] ?? null) !== $next) {
                 throw ValidationException::withMessages(['status' => 'Invalid IAR status transition.']);
             }
             $document->update(['status' => $next]);
-        });
+        }));
     }
 
-    public function post(Iar $iar): void
+    public function post(Iar $iar, User $user): void
     {
-        DB::transaction(function () use ($iar): void {
+        app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($iar): void {
             $document = Document::whereKey($iar->document_id)->lockForUpdate()->firstOrFail();
             if ($document->status !== 'accepted' || ! $iar->purchase_order_id) {
                 throw ValidationException::withMessages(['status' => 'An accepted IAR linked to a PO is required.']);
@@ -181,6 +182,6 @@ class IarService
             $allReceived = $poLines->every(fn ($line) => bccomp($line->quantity_received, $line->quantity, 3) === 0);
             $po->update(['status' => $allReceived ? PurchaseOrderStatus::FullyDelivered : PurchaseOrderStatus::PartiallyDelivered]);
             $document->update(['status' => 'posted', 'posted_at' => now()]);
-        });
+        }));
     }
 }

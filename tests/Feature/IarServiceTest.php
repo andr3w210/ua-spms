@@ -71,9 +71,10 @@ class IarServiceTest extends TestCase
     private function acceptAndPost(Iar $iar): void
     {
         $service = app(IarService::class);
-        $service->advance($iar, 'for_inspection');
-        $service->advance($iar, 'accepted');
-        $service->post($iar);
+        $actor = User::findOrFail($iar->document->created_by);
+        $service->advance($iar, 'for_inspection', $actor);
+        $service->advance($iar, 'accepted', $actor);
+        $service->post($iar, $actor);
     }
 
     public function test_partial_delivery_updates_po_and_posts_supply_movements(): void
@@ -104,10 +105,10 @@ class IarServiceTest extends TestCase
         $first = $service->create($po, $this->data($line, '4'), $user);
         $second = $service->create($po, $this->data($line->fresh(), '4'), $user);
         $this->acceptAndPost($first);
-        $service->advance($second, 'for_inspection');
-        $service->advance($second, 'accepted');
+        $service->advance($second, 'for_inspection', $user);
+        $service->advance($second, 'accepted', $user);
         try {
-            $service->post($second);
+            $service->post($second, $user);
             $this->fail('An over-receipt was posted.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('items', $exception->errors());
@@ -137,6 +138,7 @@ class IarServiceTest extends TestCase
         $po = PurchaseOrder::factory()->create();
         $line = PurchaseOrderItem::factory()->create(['purchase_order_id' => $po->id, 'quantity' => '2']);
         $user = User::factory()->create();
+        $this->actingAs($user);
         $iar = app(IarService::class)->create($po, $this->data($line, '2'), $user);
         $this->acceptAndPost($iar);
         $risDocument = Document::factory()->create([

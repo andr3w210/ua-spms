@@ -7,10 +7,12 @@ use App\Models\Fund;
 use App\Models\Item;
 use App\Models\StockAllocation;
 use App\Models\StockMovement;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use LogicException;
+use Spatie\Activitylog\Support\CauserResolver;
 
 class StockService
 {
@@ -53,6 +55,8 @@ class StockService
 
     public function receive(Document $document, int $itemId, string $quantity, string $unitCost, ?int $iarItemId = null, ?string $amount = null): StockMovement
     {
+        $this->requireActor();
+
         return DB::transaction(function () use ($document, $itemId, $quantity, $unitCost, $iarItemId, $amount): StockMovement {
             $this->requireQuantity($quantity);
             if (! preg_match('/^\d{1,12}(?:\.\d{1,2})?$/', $unitCost)) {
@@ -82,6 +86,8 @@ class StockService
 
     public function issue(Document $document, int $itemId, string $quantity, ?int $risItemId = null): StockMovement
     {
+        $this->requireActor();
+
         return DB::transaction(function () use ($document, $itemId, $quantity, $risItemId): StockMovement {
             $this->requireQuantity($quantity);
             $this->lockStock($document->fund_id, [$itemId]);
@@ -141,6 +147,13 @@ class StockService
 
             return $movement;
         });
+    }
+
+    private function requireActor(): void
+    {
+        if (! (app(CauserResolver::class)->resolve() instanceof User)) {
+            throw new LogicException('A user is required to audit stock movements.');
+        }
     }
 
     private function requireQuantity(string $quantity): void

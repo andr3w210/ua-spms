@@ -11,6 +11,7 @@ use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\IarService;
 use App\Services\RisService;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class MySqlConcurrencyTest extends TestCase
@@ -26,8 +27,14 @@ class MySqlConcurrencyTest extends TestCase
         }
         $this->artisan('migrate', ['--force' => true])->assertExitCode(0);
         Setting::create(['key' => 'entity_name', 'value' => 'University of Antique']);
+        Role::findOrCreate('Supply Officer');
+        Role::findOrCreate('Approving Authority');
         $user = User::factory()->create();
-        $employee = Employee::factory()->create();
+        $user->assignRole('Supply Officer');
+        $approver = User::factory()->create();
+        $approver->assignRole('Approving Authority');
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $approverEmployee = Employee::factory()->create(['user_id' => $approver->id]);
         $office = Office::factory()->create();
         $po = PurchaseOrder::factory()->create();
         $line = PurchaseOrderItem::factory()->create(['purchase_order_id' => $po->id, 'quantity' => '1']);
@@ -37,9 +44,9 @@ class MySqlConcurrencyTest extends TestCase
             'inspector_id' => $employee->id, 'receiver_id' => $employee->id,
             'items' => [['purchase_order_item_id' => $line->id, 'quantity' => '1', 'new_stock_number' => 'TEST-STOCK']],
         ], $user);
-        $iarService->advance($iar, 'for_inspection');
-        $iarService->advance($iar, 'accepted');
-        $iarService->post($iar);
+        $iarService->advance($iar, 'for_inspection', $user);
+        $iarService->advance($iar, 'accepted', $user);
+        $iarService->post($iar, $user);
         $itemId = $line->fresh()->item_id;
         $risService = app(RisService::class);
         $risIds = [];
@@ -47,18 +54,18 @@ class MySqlConcurrencyTest extends TestCase
             $ris = $risService->create([
                 'document_date' => '2026-01-02', 'fund_id' => $po->fund_id, 'office_id' => $office->id,
                 'responsibility_center_code' => 'RC-01', 'purpose' => 'Concurrency test',
-                'requested_by' => $employee->id, 'approved_by' => $employee->id,
+                'requested_by' => $employee->id, 'approved_by' => $approverEmployee->id,
                 'issued_by' => $employee->id, 'received_by' => $employee->id,
                 'items' => [['item_id' => $itemId, 'quantity_requested' => '1']],
             ], $user);
-            $risService->advance($ris, 'submitted');
-            $risService->advance($ris, 'approved');
+            $risService->advance($ris, 'submitted', $user);
+            $risService->advance($ris, 'approved', $approver);
             $risIds[] = $ris->id;
         }
         $worker = dirname(__DIR__).DIRECTORY_SEPARATOR.'Support'.DIRECTORY_SEPARATOR.'issue_stock_worker.php';
         $processes = [];
         foreach ($risIds as $id) {
-            $process = proc_open([PHP_BINARY, $worker, (string) $id], [
+            $process = proc_open([PHP_BINARY, $worker, (string) $id, (string) $user->id], [
                 0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
             ], $pipes);
             $this->assertIsResource($process);

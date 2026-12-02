@@ -9,7 +9,7 @@
         @foreach ($document->signatories as $signatory)<p>{{ ucwords(str_replace('_', ' ', $signatory->role)) }}: {{ $signatory->name }}</p>@endforeach
         <ul class="mt-4">@foreach ($document->propertyDocumentItems as $line)<li><a class="text-indigo-700" href="{{ route('semi-expendable.show', $line->propertyRecord) }}">{{ $line->propertyRecord->property_number }}</a> - {{ $line->propertyRecord->item->name }}</li>@endforeach</ul>
     </div>
-    @can('create', \App\Models\Iar::class)
+    @can('create', \App\Models\PhysicalCount::class)
         @if (in_array($document->type, ['ICS', 'RRSP']) && $document->status === 'posted' && $document->reversals->isEmpty())
             <form method="POST" action="{{ route('semi-expendable.documents.reverse', $document) }}" class="mt-4 space-y-3 rounded bg-white p-4">
                 @csrf

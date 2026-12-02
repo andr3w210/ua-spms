@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Spatie\Activitylog\Support\CauserResolver;
 
 class DocumentReversalService
 {
@@ -29,7 +30,7 @@ class DocumentReversalService
             'signatory_id' => ['required', 'integer', Rule::exists('employees', 'id')->whereNull('deleted_at')],
         ])->validate();
 
-        return DB::transaction(function () use ($original, $data, $user): Document {
+        return app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($original, $data, $user): Document {
             $document = Document::whereKey($original->id)->lockForUpdate()->firstOrFail();
             if ($document->status !== 'posted' || ! in_array($document->type, ['IAR', 'RIS', 'ADJ'], true)
                 || $document->reverses_document_id !== null || $document->reversals()->exists()) {
@@ -137,6 +138,6 @@ class DocumentReversalService
             $reversal->update(['status' => 'posted', 'posted_at' => now()]);
 
             return $reversal;
-        });
+        }));
     }
 }

@@ -9,7 +9,9 @@
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('purchase-orders.index') }}">Purchase orders</a>
             <p class="px-3 pt-3 text-xs font-semibold uppercase text-slate-400">Supplies and materials</p>
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('iars.index') }}">IAR receiving</a>
+            @can('create', \App\Models\Iar::class)<a class="block rounded px-6 py-1 hover:bg-slate-700" href="{{ route('iars.create') }}">Create IAR</a>@endcan
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('ris.index') }}">RIS issuance</a>
+            @can('create', \App\Models\Ris::class)<a class="block rounded px-6 py-1 hover:bg-slate-700" href="{{ route('ris.create') }}">Create RIS</a>@endcan
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('reports.stock-card') }}">Stock Card</a>
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('reports.supplies-ledger') }}">Supplies Ledger Card</a>
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('reports.rsmi') }}">RSMI</a>

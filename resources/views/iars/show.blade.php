@@ -12,7 +12,7 @@
             @foreach ($iar->document->reversals as $reversal)<p class="mt-2">Reversal {{ $reversal->document_number }} ({{ $reversal->document_date->format('Y-m-d') }}): {{ $reversal->reversal_reason }}</p>@endforeach
             <table class="mt-4 w-full text-left text-sm"><thead><tr><th>Item</th><th>Quantity</th><th>Unit cost</th><th>Classification</th></tr></thead><tbody>@foreach ($iar->items as $line)<tr class="border-t"><td>{{ $line->item->name }}</td><td>{{ $line->quantity }}</td><td>{{ $line->unit_cost }}</td><td>{{ $line->purchaseOrderItem?->classification->value ?? 'Legacy' }}</td></tr>@endforeach</tbody></table>
         </div>
-        @can('update', $iar)
+        @can('create', \App\Models\PhysicalCount::class)
             @if ($iar->document->status === 'posted' && $iar->document->reversals->isEmpty() && $iar->items->contains(fn ($line) => in_array($line->purchaseOrderItem?->classification, [\App\Enums\ItemClassification::SemiExpendableLow, \App\Enums\ItemClassification::SemiExpendableHigh], true) && ! $line->propertyRecords()->withTrashed()->exists()))
                 <form method="POST" action="{{ route('iars.reconcile-semi', $iar) }}" class="space-y-3 rounded bg-white p-4">
                     @csrf
@@ -23,10 +23,14 @@
                     <x-primary-button>Reconcile</x-primary-button>
                 </form>
             @endif
+        @endcan
             @php($next = ['draft' => 'for_inspection', 'for_inspection' => 'accepted', 'accepted' => 'posted'][$iar->document->status] ?? null)
-            @if ($next)
+            @php($ability = ['for_inspection' => 'submit', 'accepted' => 'accept', 'posted' => 'post'][$next] ?? null)
+            @if ($next && \Illuminate\Support\Facades\Gate::allows($ability, $iar))
                 <form method="POST" action="{{ route('iars.advance', $iar) }}">@csrf <input type="hidden" name="status" value="{{ $next }}"><x-primary-button>{{ ucwords(str_replace('_', ' ', $next)) }}</x-primary-button></form>
-            @elseif ($iar->document->status === 'posted' && $iar->document->reversals->isEmpty())
+            @endif
+            @can('reverse', $iar)
+            @if ($iar->document->status === 'posted' && $iar->document->reversals->isEmpty())
                 <form method="POST" action="{{ route('iars.reverse', $iar) }}" class="space-y-3 rounded bg-white p-4">
                     @csrf
                     <h3 class="font-semibold">Reverse IAR</h3>
@@ -36,6 +40,6 @@
                     <button class="rounded bg-red-700 px-3 py-2 text-white">Post reversal</button>
                 </form>
             @endif
-        @endcan
+            @endcan
     </div>
 </x-app-layout>

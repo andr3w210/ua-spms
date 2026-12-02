@@ -40,9 +40,10 @@ class SemiExpendableReceiptTest extends TestCase
             'receiver_id' => $receiver->id,
             'items' => [['purchase_order_item_id' => $line->id, 'quantity' => '2', 'new_stock_number' => 'SEMI-TEST']],
         ], User::factory()->create());
-        $service->advance($iar, 'for_inspection');
-        $service->advance($iar, 'accepted');
-        $service->post($iar);
+        $actor = User::findOrFail($iar->document->created_by);
+        $service->advance($iar, 'for_inspection', $actor);
+        $service->advance($iar, 'accepted', $actor);
+        $service->post($iar, $actor);
 
         $records = PropertyRecord::orderBy('id')->get();
         $this->assertSame(['SEMI-2026-0001', 'SEMI-2026-0002'], $records->pluck('property_number')->all());

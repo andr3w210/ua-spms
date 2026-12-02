@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Spatie\Activitylog\Support\CauserResolver;
 
 class PurchaseOrderService
 {
@@ -42,7 +43,7 @@ class PurchaseOrderService
                 }
             }
 
-            $po = DB::transaction(function () use ($data, $draft, $user, $storedPath): PurchaseOrder {
+            $po = app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($data, $draft, $user, $storedPath): PurchaseOrder {
                 Setting::whereIn('key', ['semi_expendable_low_value_max', 'ppe_min'])->orderBy('key')->lockForUpdate()->get();
                 $supplier = isset($data['supplier_id'])
                     ? Supplier::findOrFail($data['supplier_id'])
@@ -113,7 +114,7 @@ class PurchaseOrderService
                 }
 
                 return $po;
-            });
+            }));
             $committed = true;
 
             return $po;

@@ -10,9 +10,11 @@ use App\Models\Setting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Spatie\Activitylog\Support\CauserResolver;
 
 class RisService
 {
@@ -35,7 +37,9 @@ class RisService
             'items.*.quantity_requested' => ['required', 'regex:/^\d{1,9}(?:\.\d{1,3})?$/', 'numeric', 'gt:0'],
         ])->validate();
 
-        return DB::transaction(function () use ($data, $user): Ris {
+        Gate::forUser($user)->authorize('createForOffice', [Ris::class, (int) $data['office_id']]);
+
+        return app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($data, $user): Ris {
             $fund = Fund::findOrFail($data['fund_id']);
             $entityName = Setting::where('key', 'entity_name')->value('value');
             if (! is_string($entityName) || $entityName === '') {
@@ -62,28 +66,39 @@ class RisService
             }
 
             return $ris;
-        });
+        }));
     }
 
-    public function advance(Ris $ris, string $next): void
+    public function advance(Ris $ris, string $next, User $user): void
     {
-        DB::transaction(function () use ($ris, $next): void {
+        app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($ris, $next, $user): void {
             $document = Document::whereKey($ris->document_id)->lockForUpdate()->firstOrFail();
+            $ris = Ris::whereKey($ris->id)->lockForUpdate()->firstOrFail();
+            $ris->setRelation('document', $document);
             $allowed = ['draft' => 'submitted', 'submitted' => 'approved'];
             if (($allowed[$document->status] ?? null) !== $next) {
                 throw ValidationException::withMessages(['status' => 'Invalid RIS status transition.']);
             }
+            Gate::forUser($user)->authorize($next === 'submitted' ? 'submit' : 'approve', $ris);
+            if ($next === 'approved') {
+                $this->requireSignatory($document, $user, 'approved_by');
+                $ris->update(['approved_by_user_id' => $user->id]);
+            }
             $document->update(['status' => $next]);
-        });
+        }));
     }
 
-    public function issue(Ris $ris, array $quantities): void
+    public function issue(Ris $ris, array $quantities, User $user): void
     {
-        DB::transaction(function () use ($ris, $quantities): void {
+        app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($ris, $quantities, $user): void {
             $document = Document::whereKey($ris->document_id)->lockForUpdate()->firstOrFail();
+            $ris = Ris::whereKey($ris->id)->lockForUpdate()->firstOrFail();
+            $ris->setRelation('document', $document);
             if ($document->status !== 'approved') {
                 throw ValidationException::withMessages(['status' => 'The RIS must be approved before issuance.']);
             }
+            Gate::forUser($user)->authorize('issue', $ris);
+            $this->requireSignatory($document, $user, 'issued_by');
             $lines = $ris->items()->orderBy('id')->lockForUpdate()->get();
             if ($lines->isEmpty() || count($quantities) !== $lines->count()) {
                 throw ValidationException::withMessages(['items' => 'Enter an issued quantity for every RIS line.']);
@@ -110,6 +125,15 @@ class RisService
                 throw ValidationException::withMessages(['items' => 'At least one quantity must be issued.']);
             }
             $document->update(['status' => 'posted', 'posted_at' => now()]);
-        });
+        }));
+    }
+
+    private function requireSignatory(Document $document, User $user, string $role): void
+    {
+        $employee = $user->employee()->first();
+        $signatory = $document->signatories()->where('role', $role)->first();
+        if (! $employee || ! $signatory || (int) $employee->id !== (int) $signatory->employee_id) {
+            throw ValidationException::withMessages(['signatory' => 'The acting user must be linked to the employee selected for this action.']);
+        }
     }
 }

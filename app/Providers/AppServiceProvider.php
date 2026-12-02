@@ -7,8 +7,10 @@ use App\Models\PhysicalCount;
 use App\Models\PurchaseOrder;
 use App\Models\Ris;
 use App\Models\Setting;
+use App\Policies\IarPolicy;
 use App\Policies\MasterDataPolicy;
 use App\Policies\PurchaseOrderPolicy;
+use App\Policies\RisPolicy;
 use App\Policies\SettingPolicy;
 use App\Policies\SupplyDocumentPolicy;
 use App\Support\MasterData;
@@ -35,8 +37,8 @@ class AppServiceProvider extends ServiceProvider
         }
         Gate::policy(Setting::class, SettingPolicy::class);
         Gate::policy(PurchaseOrder::class, PurchaseOrderPolicy::class);
-        Gate::policy(Iar::class, SupplyDocumentPolicy::class);
-        Gate::policy(Ris::class, SupplyDocumentPolicy::class);
+        Gate::policy(Iar::class, IarPolicy::class);
+        Gate::policy(Ris::class, RisPolicy::class);
         Gate::policy(PhysicalCount::class, SupplyDocumentPolicy::class);
     }
 }

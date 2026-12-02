@@ -22,7 +22,7 @@ class Ris extends Model
 
     protected $table = 'ris';
 
-    protected $fillable = ['document_id', 'purpose'];
+    protected $fillable = ['document_id', 'purpose', 'approved_by_user_id'];
 
     public function document(): BelongsTo
     {

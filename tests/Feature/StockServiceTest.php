@@ -6,14 +6,22 @@ use App\Models\Document;
 use App\Models\Fund;
 use App\Models\Item;
 use App\Models\StockMovement;
+use App\Models\User;
 use App\Services\StockService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 use Tests\TestCase;
 
 class StockServiceTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
 
     public function test_issue_allocates_oldest_lots_first(): void
     {
@@ -27,6 +35,15 @@ class StockServiceTest extends TestCase
         $this->assertDatabaseHas('stock_allocations', ['receipt_movement_id' => $first->id, 'issue_movement_id' => $issue->id, 'quantity' => 2, 'amount' => 20]);
         $this->assertDatabaseHas('stock_allocations', ['receipt_movement_id' => $second->id, 'issue_movement_id' => $issue->id, 'quantity' => 2, 'amount' => 40]);
         $this->assertEquals(-4, $issue->quantity);
+    }
+
+    public function test_stock_changes_require_an_auditable_user(): void
+    {
+        auth()->logout();
+        $document = Document::factory()->create();
+        $item = Item::factory()->create();
+        $this->expectException(LogicException::class);
+        app(StockService::class)->receive($document, $item->id, '1', '10');
     }
 
     public function test_over_issue_and_backdating_fail_without_movements(): void

@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header"><h2 class="text-xl font-semibold">Semi-expendable property</h2></x-slot>
     <div class="mx-auto max-w-7xl p-6">
-        @can('create', \App\Models\Iar::class)
+        @can('create', \App\Models\PhysicalCount::class)
             <a class="mr-4 text-indigo-700" href="{{ route('semi-expendable.documents.create', ['type' => 'ICS']) }}">Issue ICS</a>
             <a class="text-indigo-700" href="{{ route('semi-expendable.documents.create', ['type' => 'RRSP']) }}">Return RRSP</a>
         @endcan

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Spatie\Activitylog\Support\CauserResolver;
 
 class SemiExpendableReconciliationService
 {
@@ -27,7 +28,7 @@ class SemiExpendableReconciliationService
             'reason' => ['required', 'string', 'max:2000'],
         ])->validate();
 
-        return DB::transaction(function () use ($iar, $data, $user): Document {
+        return app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($iar, $data, $user): Document {
             $original = Document::whereKey($iar->document_id)->lockForUpdate()->firstOrFail();
             if ($original->status !== 'posted' || $original->reversals()->exists()
                 || $data['document_date'] < $original->document_date->format('Y-m-d')) {
@@ -69,6 +70,6 @@ class SemiExpendableReconciliationService
             $reconciliation->update(['status' => 'posted', 'posted_at' => now()]);
 
             return $reconciliation;
-        });
+        }));
     }
 }

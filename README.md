@@ -52,9 +52,16 @@ or new issue.
 
 ## Supplies workflow
 
-Admin, Supply Officer and Property Custodian can create and advance IARs and
-RIS documents, approve counts and post reversals. Named reader roles can view
-them and the reports. IARs are created from pending PO lines, progress through
+Admin and Supply Officer can create and advance IARs. Requesting Officers can
+create and submit RIS documents for their linked employee's active office;
+Admin and Supply Officer can also create and submit them. Only an Approving
+Authority can approve an RIS, and only a Supply Officer can issue it. Approver
+and issuer must be different users, each linked to the employee selected as
+their respective signatory. An approved legacy RIS without a recorded
+approving user cannot be issued and requires review and correction. Admin and
+Supply Officer can reverse IARs and RIS documents with a reason. Named reader
+roles can view them and the reports; Auditor is read-only. Count and property
+permissions are unchanged. IARs are created from pending PO lines, progress through
 draft, inspection and acceptance, and update PO balances when posted. Supply
 lines create stock receipts. Semi-expendable lines create property records and
 custody as described below; PPE property creation remains deferred to Stage 6.
@@ -146,7 +153,11 @@ The settings seeder preserves existing settings; old
 earlier foundation are retained but are not the new approved defaults.
 
 The IAR, RIS and count workflows use transactions and lock the fund and item
-rows during stock changes. Model guards protect posted documents and their
+rows during stock changes. A MySQL migration adds triggers against updates and
+deletes of posted documents and their document lines, and against changes to
+stock movements, allocations and custody assignments. SQLite skips these
+triggers; the isolated MySQL tests exercise them. These database guards do not
+protect against users who can drop or alter triggers. Model guards also protect posted documents and their
 lines and prevent deletion of stock movements and allocations. Eloquent bulk
 queries, quiet operations and direct SQL bypass model events and must not be
 used to change these records. Property records cannot be force-deleted through
@@ -154,10 +165,12 @@ their models, and custody history is append-only. PPE, remaining operational
 workflows and official COA forms still require implementation and verification
 against applicable COA/GAM requirements.
 
-Activity logging is configured for Eloquent model events, excluding user
-passwords and remember tokens. Bulk query updates/deletes and role assignment
-are not automatically audited by these model hooks; transaction-specific audit
-events and a retention policy are still required.
+Activity logging records model state changes with the acting user and before
+and after values, excluding passwords and remember tokens. Workflow services
+that accept a user propagate that actor through their transactions; direct
+stock changes require an authenticated or explicitly scoped audit actor.
+Bulk query updates/deletes and role assignment are not automatically audited
+by model hooks. A retention policy is still required.
 
 Run the isolated SQLite tests with `php artisan test`. The simultaneous-issue
 test is skipped unless explicitly enabled against a separately created,

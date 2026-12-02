@@ -33,6 +33,7 @@ class SupplyScreensTest extends TestCase
         $iar = Iar::factory()->create();
         $ris = Ris::factory()->create();
         $count = PhysicalCount::factory()->create();
+        $count->document->update(['type' => 'RPCI']);
         $this->actingAs($user)->get(route('iars.index'))->assertOk();
         $this->get(route('iars.create', ['purchase_order' => $line->purchase_order_id]))->assertOk()->assertSee($line->description);
         $this->get(route('iars.show', $iar))->assertOk();
@@ -68,7 +69,10 @@ class SupplyScreensTest extends TestCase
         $user->assignRole('Supply Officer');
         $this->actingAs($user);
         $line = PurchaseOrderItem::factory()->create(['quantity' => 3]);
-        $employee = Employee::factory()->create();
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $approver = User::factory()->create();
+        $approver->assignRole('Approving Authority');
+        $approverEmployee = Employee::factory()->create(['user_id' => $approver->id]);
         $office = Office::factory()->create();
         $this->post(route('iars.store'), [
             'purchase_order_id' => $line->purchase_order_id, 'document_date' => '2026-01-01',
@@ -85,13 +89,15 @@ class SupplyScreensTest extends TestCase
         $this->post(route('ris.store'), [
             'document_date' => '2026-01-02', 'fund_id' => $line->purchaseOrder->fund_id, 'office_id' => $office->id,
             'responsibility_center_code' => 'RC-01', 'purpose' => 'Office use',
-            'requested_by' => $employee->id, 'approved_by' => $employee->id,
+            'requested_by' => $employee->id, 'approved_by' => $approverEmployee->id,
             'issued_by' => $employee->id, 'received_by' => $employee->id,
             'items' => [['item_id' => $line->fresh()->item_id, 'quantity_requested' => '2']],
         ])->assertSessionHasNoErrors();
         $ris = Ris::firstOrFail();
         $this->post(route('ris.advance', $ris), ['status' => 'submitted'])->assertSessionHasNoErrors();
+        $this->actingAs($approver);
         $this->post(route('ris.advance', $ris), ['status' => 'approved'])->assertSessionHasNoErrors();
+        $this->actingAs($user);
         $risLine = $ris->items()->firstOrFail();
         $this->post(route('ris.issue', $ris), ['quantities' => [$risLine->id => '1']])->assertSessionHasNoErrors();
         $this->get(route('ris.show', $ris))->assertOk()->assertSee('Shortfall');

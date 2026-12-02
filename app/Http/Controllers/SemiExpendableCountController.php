@@ -28,7 +28,7 @@ class SemiExpendableCountController extends Controller
 
     public function create(Request $request, SemiExpendableCountService $service): View
     {
-        Gate::authorize('create', Iar::class);
+        Gate::authorize('create', PhysicalCount::class);
         $filters = $request->validate([
             'fund_id' => ['nullable', 'integer', Rule::exists('funds', 'id')->whereNull('deleted_at')],
             'office_id' => ['nullable', 'integer', Rule::exists('offices', 'id')->whereNull('deleted_at')],
@@ -47,7 +47,7 @@ class SemiExpendableCountController extends Controller
 
     public function store(Request $request, SemiExpendableCountService $service): RedirectResponse
     {
-        Gate::authorize('create', Iar::class);
+        Gate::authorize('create', PhysicalCount::class);
         $count = $service->post($request->only(['count_date', 'fund_id', 'office_id', 'responsibility_center_code', 'counted_by', 'items']), $request->user());
 
         return redirect()->route('semi-expendable.counts.show', $count)->with('status', 'Physical count posted.');
@@ -64,7 +64,7 @@ class SemiExpendableCountController extends Controller
 
     public function reverse(Request $request, PhysicalCount $physicalCount, SemiExpendableCountService $service): RedirectResponse
     {
-        Gate::authorize('create', Iar::class);
+        Gate::authorize('create', PhysicalCount::class);
         $service->reverse($physicalCount, $request->only(['document_date', 'reason', 'signatory_id']), $request->user());
 
         return redirect()->route('semi-expendable.counts.show', $physicalCount)->with('status', 'Count reversed. Create a new count if a correction is needed.');

@@ -1,0 +1,115 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Document;
+use App\Models\Employee;
+use App\Models\Fund;
+use App\Models\Iar;
+use App\Models\Item;
+use App\Models\Office;
+use App\Models\Ris;
+use App\Models\User;
+use App\Services\RisService;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class SupplyAuthorizationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['spms.admin_email' => null, 'spms.admin_password' => null]);
+        $this->seed(DatabaseSeeder::class);
+    }
+
+    public function test_role_abilities_are_distinct(): void
+    {
+        $ris = Ris::factory()->create();
+        $iar = Iar::factory()->create();
+        $approverId = User::factory()->create()->id;
+        $ris->update(['approved_by_user_id' => $approverId]);
+        $matrix = [
+            'Admin' => [true, true, true, false, false, true],
+            'Supply Officer' => [true, true, true, false, true, true],
+            'Property Custodian' => [false, false, false, false, false, false],
+            'Accounting Staff' => [false, false, false, false, false, false],
+            'Requesting Officer' => [false, true, true, false, false, false],
+            'Department Head/Requesting Officer' => [false, true, true, false, false, false],
+            'Auditor' => [false, false, false, false, false, false],
+            'Approving Authority' => [false, false, false, true, false, false],
+        ];
+        foreach ($matrix as $role => [$iarCreate, $risCreate, $submit, $approve, $issue, $reverse]) {
+            Role::findOrCreate($role);
+            $user = User::factory()->create();
+            $user->assignRole($role);
+            Employee::factory()->create(['user_id' => $user->id, 'office_id' => $ris->document->office_id]);
+            $gate = Gate::forUser($user);
+            $this->assertTrue($gate->allows('view', $iar), $role);
+            $this->assertTrue($gate->allows('view', $ris), $role);
+            foreach (['create', 'submit', 'accept', 'post', 'reverse'] as $ability) {
+                $this->assertSame($iarCreate, $gate->allows($ability, $ability === 'create' ? Iar::class : $iar), "$role IAR $ability");
+            }
+            $this->assertSame($risCreate, $gate->allows('create', Ris::class), "$role RIS create");
+            $this->assertSame($submit, $gate->allows('submit', $ris), "$role RIS submit");
+            $this->assertSame($approve, $gate->allows('approve', $ris), "$role RIS approve");
+            $this->assertSame($issue, $gate->allows('issue', $ris), "$role RIS issue");
+            $this->assertSame($reverse, $gate->allows('reverse', $ris), "$role RIS reverse");
+        }
+    }
+
+    public function test_requester_is_restricted_to_their_linked_office(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('Requesting Officer');
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $otherOffice = Office::factory()->create();
+        $data = [
+            'document_date' => '2026-01-02', 'fund_id' => Fund::factory()->create()->id,
+            'office_id' => $otherOffice->id, 'responsibility_center_code' => 'RC-01', 'purpose' => 'Office use',
+            'requested_by' => $employee->id, 'approved_by' => $employee->id,
+            'issued_by' => $employee->id, 'received_by' => $employee->id,
+            'items' => [['item_id' => Item::factory()->create()->id, 'quantity_requested' => '1']],
+        ];
+        $this->actingAs($user)->get(route('ris.create'))->assertOk()->assertDontSee($otherOffice->name);
+        $this->post(route('ris.store'), $data)->assertForbidden();
+        $ris = Ris::factory()->create(['document_id' => Document::factory()->create(['office_id' => $otherOffice->id])->id]);
+        $this->post(route('ris.advance', $ris), ['status' => 'submitted'])->assertForbidden();
+        $data['office_id'] = $employee->office_id;
+        $this->post(route('ris.store'), $data)->assertSessionHasNoErrors()->assertRedirect();
+    }
+
+    public function test_approver_and_issuer_must_match_signatories_and_be_distinct(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole(['Supply Officer', 'Approving Authority']);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        $other = Employee::factory()->create();
+        $service = app(RisService::class);
+        $ris = $service->create([
+            'document_date' => '2026-01-02', 'fund_id' => Fund::factory()->create()->id,
+            'office_id' => $employee->office_id, 'responsibility_center_code' => 'RC-01', 'purpose' => 'Office use',
+            'requested_by' => $employee->id, 'approved_by' => $other->id,
+            'issued_by' => $employee->id, 'received_by' => $employee->id,
+            'items' => [['item_id' => Item::factory()->create()->id, 'quantity_requested' => '1']],
+        ], $user);
+        $service->advance($ris, 'submitted', $user);
+        try {
+            $service->advance($ris, 'approved', $user);
+            $this->fail('A user approved for a different signatory.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('signatory', $exception->errors());
+        }
+        $ris->document->signatories()->where('role', 'approved_by')->firstOrFail()->update(['employee_id' => $employee->id]);
+        $service->advance($ris, 'approved', $user);
+        $this->expectException(AuthorizationException::class);
+        $service->issue($ris, [$ris->items()->firstOrFail()->id => '1'], $user);
+    }
+}
