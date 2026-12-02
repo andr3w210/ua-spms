@@ -18,6 +18,7 @@ use App\Services\SemiExpendableCustodyService;
 use App\Services\StockService;
 use App\Services\WasteService;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Carbon\CarbonImmutable;
@@ -76,6 +77,40 @@ class DisposalWorkflowTest extends TestCase
         $service->reverse($report, ['document_date' => '2025-02-03', 'reason' => 'Found'], $preparer);
         $this->assertSame('issued', $record->fresh()->status);
         $this->assertSame('active', $record->fresh()->currentAssignment->custody_state);
+    }
+
+    public function test_loss_report_approval_requires_approving_authority_and_a_different_user(): void
+    {
+        $preparer = $this->actor('Property Custodian');
+        $preparer->assignRole('Approving Authority');
+        $supplyOfficer = $this->actor('Supply Officer');
+        $approver = $this->actor('Approving Authority');
+        $record = $this->property();
+        $service = app(LossReportService::class);
+        $report = $service->create([
+            'property_record_id' => $record->id, 'document_date' => '2025-02-01', 'incident_type' => 'lost',
+            'circumstances' => 'Reported missing', 'evidence_reference' => 'Incident report 8',
+        ], $preparer);
+        $service->submit($report, $preparer);
+
+        try {
+            $service->approve($report, '2025-02-02', $supplyOfficer);
+            $this->fail('Only an Approving Authority may approve a loss report.');
+        } catch (AuthorizationException) {
+            $this->assertSame('submitted', $report->document->fresh()->status);
+        }
+
+        try {
+            $service->approve($report, '2025-02-02', $preparer);
+            $this->fail('The preparer cannot approve their own loss report.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+            $this->assertSame('submitted', $report->document->fresh()->status);
+        }
+
+        $service->approve($report, '2025-02-02', $approver);
+        $this->assertSame('posted', $report->document->fresh()->status);
+        $this->assertSame($approver->employee->id, $report->document->fresh()->signatories()->where('role', 'approved_by')->value('employee_id'));
     }
 
     public function test_disposal_requires_three_distinct_users_and_is_reversible(): void

@@ -160,6 +160,33 @@ UA must verify the supporting documentation, valuation and accounting
 treatment before use. These screens are data views, not official COA forms,
 and they do not post accounting journal entries.
 
+## Loss, disposal and waste workflows
+
+Admin, Supply Officer and Property Custodian can prepare and submit RLSDDP loss or
+damage reports. An Approving Authority approves each report and must be a different
+user from its preparer. Admin alone records or reverses accountability relief, with
+an authority reference. Relief is separate from declaring a loss and does not erase
+custody or report history. Reversal is blocked when later property activity exists.
+
+Admin, Supply Officer and Property Custodian can prepare and submit IIRUP disposal
+reports, including the inspection committee and findings. A different eligible
+Supply Office user reviews the report, then an Approving Authority who differs from
+both preparer and reviewer approves it. Approval ends custody and records the
+carrying amount. A posted disposal can be reversed only when no later property or
+count activity prevents it.
+
+Admin, Supply Officer and Property Custodian can prepare, submit and reverse a WMR
+for unserviceable supplies. A different Approving Authority approves it; approval
+issues available stock using FIFO, and reversal restores stock through a reversal
+document. These workflows record operational and custody changes, not accounting
+journal entries. Verify forms, evidence and approval procedures against UA policy
+and current COA/GAM requirements before operational use.
+
+`SPMS_ACCOUNTING_ENABLED` defaults to `false` in `.env.example`. Set it to `true`
+and refresh Laravel's configuration cache to enable Accounting Staff read access and
+depreciation management. Accounting Staff cannot prepare, review, approve or reverse
+loss, disposal or WMR workflows.
+
 ### PPE depreciation
 
 Back up and review the database before applying the Stage 6 migrations; do not

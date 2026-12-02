@@ -3,11 +3,18 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\AccountabilityRelief;
 use App\Models\ChartOfAccount;
 use App\Models\Document;
+use App\Models\DocumentSignatory;
+use App\Models\Disposal;
+use App\Models\DisposalInspection;
+use App\Models\DisposalItem;
 use App\Models\Employee;
 use App\Models\Fund;
 use App\Models\Iar;
+use App\Models\Item;
+use App\Models\LossReport;
 use App\Models\PhysicalCount;
 use App\Models\PoImport;
 use App\Models\PropertyAssignment;
@@ -18,13 +25,18 @@ use App\Models\StockAllocation;
 use App\Models\StockMovement;
 use App\Models\Unit;
 use App\Models\User;
+use App\Models\WasteItem;
 use App\Services\DocumentReversalService;
+use App\Services\DisposalService;
 use App\Services\IarService;
+use App\Services\LossReportService;
 use App\Services\PhysicalCountService;
 use App\Services\PurchaseOrderService;
 use App\Services\RisService;
 use App\Services\SemiExpendableCountService;
 use App\Services\SemiExpendableCustodyService;
+use App\Services\StockService;
+use App\Services\WasteService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -65,6 +77,30 @@ class WorkflowAuditTest extends TestCase
         }
 
         return $result;
+    }
+
+    private function stageSevenActor(string $role): User
+    {
+        $user = User::factory()->create();
+        $user->assignRole($role);
+        Employee::factory()->create(['user_id' => $user->id]);
+
+        return $user;
+    }
+
+    private function stageSevenProperty(Employee $custodian, string $status = 'issued'): PropertyRecord
+    {
+        $record = PropertyRecord::factory()->create(['classification' => 'ppe', 'status' => $status, 'acquisition_date' => '2025-01-01']);
+        $source = Document::factory()->create([
+            'fund_id' => $record->fund_id, 'document_date' => '2025-01-01', 'responsibility_center_code' => 'RC-01',
+        ]);
+        PropertyAssignment::factory()->create([
+            'property_record_id' => $record->id, 'document_id' => $source->id, 'employee_id' => $custodian->id,
+            'office_id' => $source->office_id, 'assigned_at' => '2025-01-01',
+        ]);
+        $source->update(['status' => 'posted', 'posted_at' => now()]);
+
+        return $record;
     }
 
     public function test_workflow_actions_write_user_attributed_before_and_after_audit_rows(): void
@@ -150,5 +186,74 @@ class WorkflowAuditTest extends TestCase
         $this->audited($officer, Document::class, 'created', fn () => app(SemiExpendableCountService::class)->reverse($count, [
             'document_date' => '2026-01-08', 'reason' => 'Correction', 'signatory_id' => $receiver->id,
         ], $officer));
+    }
+
+    public function test_stage_seven_loss_relief_disposal_and_wmr_actions_are_audited(): void
+    {
+        config(['spms.admin_email' => null, 'spms.admin_password' => null]);
+        $this->seed(DatabaseSeeder::class);
+        $preparer = $this->stageSevenActor('Supply Officer');
+        $reviewer = $this->stageSevenActor('Property Custodian');
+        $approver = $this->stageSevenActor('Approving Authority');
+        $admin = $this->stageSevenActor('Admin');
+        $employee = $preparer->employee;
+
+        $record = $this->stageSevenProperty($employee);
+        $lossService = app(LossReportService::class);
+        $loss = $this->audited($preparer, LossReport::class, 'created', fn () => $lossService->create([
+            'property_record_id' => $record->id, 'document_date' => '2025-02-01', 'incident_type' => 'lost',
+            'circumstances' => 'Reported missing', 'evidence_reference' => 'Incident report 7',
+        ], $preparer), [[Document::class, 'created']]);
+        $this->audited($preparer, Document::class, 'updated', fn () => $lossService->submit($loss, $preparer));
+        $this->audited($approver, PropertyRecord::class, 'updated', fn () => $lossService->approve($loss, '2025-02-02', $approver), [
+            [LossReport::class, 'updated'], [PropertyAssignment::class, 'created'], [Document::class, 'updated'],
+        ]);
+        $relief = $this->audited($admin, AccountabilityRelief::class, 'created', fn () => $lossService->recordRelief($loss, [
+            'document_date' => '2025-02-03', 'authority_reference' => 'Authority 7',
+        ], $admin), [[Document::class, 'created'], [Document::class, 'updated']]);
+        $this->audited($admin, Document::class, 'updated', fn () => $lossService->reverseRelief($loss, [
+            'document_date' => '2025-02-04', 'reason' => 'Incorrect reference',
+        ], $admin), [[Document::class, 'created']]);
+        $this->audited($preparer, Document::class, 'updated', fn () => $lossService->reverse($loss, [
+            'document_date' => '2025-02-05', 'reason' => 'Item recovered',
+        ], $preparer), [[Document::class, 'created'], [PropertyRecord::class, 'updated'], [PropertyAssignment::class, 'created']]);
+
+        $committee = Employee::factory()->count(2)->create();
+        $disposalService = app(DisposalService::class);
+        $disposal = $this->audited($preparer, Disposal::class, 'created', fn () => $disposalService->create([
+            'document_date' => '2025-03-01', 'mode' => 'destruction', 'mode_details' => 'Unserviceable asset',
+            'items' => [['property_record_id' => $record->id, 'condition' => 'Unserviceable', 'appraised_value' => '0.00']],
+            'committee' => $committee->modelKeys(), 'findings' => 'Not repairable',
+        ], $preparer), [[Document::class, 'created'], [DisposalItem::class, 'created'], [DisposalInspection::class, 'created']]);
+        $this->audited($preparer, Document::class, 'updated', fn () => $disposalService->submit($disposal, $preparer), [[Disposal::class, 'updated']]);
+        $this->audited($reviewer, Disposal::class, 'updated', fn () => $disposalService->review($disposal, $reviewer), [[Document::class, 'updated']]);
+        $this->audited($approver, PropertyRecord::class, 'updated', fn () => $disposalService->approve($disposal, '2025-03-02', $approver), [
+            [Document::class, 'updated'], [PropertyAssignment::class, 'created'],
+        ]);
+        $this->audited($preparer, Document::class, 'updated', fn () => $disposalService->reverse($disposal, [
+            'document_date' => '2025-03-03', 'reason' => 'Incorrect disposal report',
+        ], $preparer), [[Document::class, 'created'], [PropertyRecord::class, 'updated'], [PropertyAssignment::class, 'created']]);
+
+        $fund = Fund::factory()->create();
+        $item = Item::factory()->create(['category_id' => Category::factory()->create(['type' => 'supplies'])->id]);
+        $receipt = Document::factory()->create(['fund_id' => $fund->id, 'document_date' => '2025-01-01']);
+        app(\Spatie\Activitylog\Support\CauserResolver::class)->withCauser($preparer,
+            fn () => app(StockService::class)->receive($receipt, $item->id, '3', '10.00'));
+        $receipt->update(['status' => 'posted', 'posted_at' => now()]);
+        $wasteService = app(WasteService::class);
+        $waste = $this->audited($preparer, Document::class, 'created', fn () => $wasteService->create([
+            'document_date' => '2025-04-01', 'fund_id' => $fund->id, 'office_id' => $receipt->office_id,
+            'responsibility_center_code' => 'RC-01',
+            'items' => [['item_id' => $item->id, 'quantity' => '1', 'reason' => 'Unserviceable stock']],
+        ], $preparer), [[WasteItem::class, 'created']]);
+        $this->audited($preparer, Document::class, 'updated', fn () => $wasteService->submit($waste, $preparer));
+        $this->audited($approver, StockMovement::class, 'created', fn () => $wasteService->approve($waste, $approver), [
+            [StockAllocation::class, 'created'], [DocumentSignatory::class, 'created'], [Document::class, 'updated'],
+        ]);
+        $this->audited($preparer, StockMovement::class, 'created', fn () => $wasteService->reverse($waste->fresh(), [
+            'document_date' => '2025-04-02', 'reason' => 'Wrong quantity',
+        ], $preparer), [[Document::class, 'created'], [Document::class, 'updated']]);
+
+        $this->assertNotNull($relief->fresh());
     }
 }
