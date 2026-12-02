@@ -15,8 +15,10 @@
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('reports.rsmi') }}">RSMI</a>
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('physical-counts.index') }}">RPCI</a>
         @endhasanyrole
+        @hasanyrole('Admin|Supply Officer|Property Custodian|Accounting Staff|Requesting Officer|Department Head/Requesting Officer|Auditor|Approving Authority')
+            <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('semi-expendable.index') }}">Semi-expendable property</a>
+        @endhasanyrole
         @hasanyrole('Admin|Property Custodian|Accounting Staff|Requesting Officer|Department Head/Requesting Officer|Auditor|Approving Authority')
-            <span class="block px-3 py-2 text-slate-400">Semi-expendable property <span class="text-xs">(planned)</span></span>
             <span class="block px-3 py-2 text-slate-400">Property, plant and equipment <span class="text-xs">(planned)</span></span>
             <span class="block px-3 py-2 text-slate-400">Disposal <span class="text-xs">(planned)</span></span>
         @endhasanyrole

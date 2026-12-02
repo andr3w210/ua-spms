@@ -7,6 +7,8 @@ use App\Http\Controllers\PhysicalCountController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\RisController;
+use App\Http\Controllers\SemiExpendableController;
+use App\Http\Controllers\SemiExpendableCountController;
 use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +21,19 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/semi-expendable', [SemiExpendableController::class, 'index'])->name('semi-expendable.index');
+    Route::get('/semi-expendable/registry', [SemiExpendableController::class, 'registry'])->name('semi-expendable.registry');
+    Route::get('/semi-expendable/counts', [SemiExpendableCountController::class, 'index'])->name('semi-expendable.counts.index');
+    Route::get('/semi-expendable/counts/create', [SemiExpendableCountController::class, 'create'])->name('semi-expendable.counts.create');
+    Route::post('/semi-expendable/counts', [SemiExpendableCountController::class, 'store'])->name('semi-expendable.counts.store');
+    Route::post('/semi-expendable/counts/{physicalCount}/reverse', [SemiExpendableCountController::class, 'reverse'])->name('semi-expendable.counts.reverse');
+    Route::get('/semi-expendable/counts/{physicalCount}', [SemiExpendableCountController::class, 'show'])->name('semi-expendable.counts.show');
+    Route::get('/semi-expendable/documents/create', [SemiExpendableController::class, 'create'])->name('semi-expendable.documents.create');
+    Route::post('/semi-expendable/documents', [SemiExpendableController::class, 'store'])->name('semi-expendable.documents.store');
+    Route::post('/semi-expendable/documents/{document}/reverse', [SemiExpendableController::class, 'reverse'])->name('semi-expendable.documents.reverse');
+    Route::get('/semi-expendable/documents/{document}', [SemiExpendableController::class, 'document'])->name('semi-expendable.documents.show');
+    Route::get('/semi-expendable/{propertyRecord}', [SemiExpendableController::class, 'show'])->name('semi-expendable.show');
+    Route::post('/iars/{iar}/reconcile-semi', [SemiExpendableController::class, 'reconcile'])->name('iars.reconcile-semi');
     Route::resource('iars', IarController::class)->only(['index', 'create', 'store', 'show']);
     Route::post('/iars/{iar}/advance', [IarController::class, 'advance'])->name('iars.advance');
     Route::post('/iars/{iar}/reverse', [IarController::class, 'reverse'])->name('iars.reverse');

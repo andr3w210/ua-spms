@@ -7,11 +7,20 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use LogicException;
 
 class PropertyRecord extends Model
 {
     use HasFactory, RecordsActivity, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::forceDeleting(function (): void {
+            throw new LogicException('Property records cannot be permanently deleted.');
+        });
+    }
 
     protected $fillable = ['item_id', 'fund_id', 'iar_item_id', 'property_number', 'classification', 'acquisition_date', 'acquisition_cost', 'useful_life_months', 'residual_value', 'status'];
 
@@ -38,6 +47,16 @@ class PropertyRecord extends Model
     public function assignments(): HasMany
     {
         return $this->hasMany(PropertyAssignment::class);
+    }
+
+    public function currentAssignment(): HasOne
+    {
+        return $this->hasOne(PropertyAssignment::class)->latestOfMany();
+    }
+
+    public function propertyCountItems(): HasMany
+    {
+        return $this->hasMany(PropertyPhysicalCountItem::class);
     }
 
     public function transfers(): HasMany

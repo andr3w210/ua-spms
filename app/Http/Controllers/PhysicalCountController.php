@@ -21,7 +21,7 @@ class PhysicalCountController extends Controller
     {
         Gate::authorize('viewAny', PhysicalCount::class);
 
-        return view('physical-counts.index', ['counts' => PhysicalCount::with('document')->latest('id')->paginate(20)]);
+        return view('physical-counts.index', ['counts' => PhysicalCount::whereHas('document', fn ($query) => $query->where('type', 'RPCI'))->with('document')->latest('id')->paginate(20)]);
     }
 
     public function create(): View
@@ -46,6 +46,7 @@ class PhysicalCountController extends Controller
     public function show(PhysicalCount $physicalCount): View
     {
         Gate::authorize('view', $physicalCount);
+        abort_unless($physicalCount->document->type === 'RPCI', 404);
         $physicalCount->load(['document.signatories', 'adjustmentDocument.reversals', 'items.item.unit']);
 
         return view('physical-counts.show', ['count' => $physicalCount, 'employees' => Employee::orderBy('name')->get()]);
@@ -54,6 +55,7 @@ class PhysicalCountController extends Controller
     public function submit(PhysicalCount $physicalCount, PhysicalCountService $service): RedirectResponse
     {
         Gate::authorize('update', $physicalCount);
+        abort_unless($physicalCount->document->type === 'RPCI', 404);
         $service->submit($physicalCount);
 
         return back()->with('status', 'Count submitted.');
@@ -62,6 +64,7 @@ class PhysicalCountController extends Controller
     public function approve(Request $request, PhysicalCount $physicalCount, PhysicalCountService $service): RedirectResponse
     {
         Gate::authorize('update', $physicalCount);
+        abort_unless($physicalCount->document->type === 'RPCI', 404);
         $data = $request->validate(['adjustment_date' => ['required', 'date_format:Y-m-d']]);
         $service->approve($physicalCount, $data['adjustment_date'], $request->user());
 
@@ -71,6 +74,7 @@ class PhysicalCountController extends Controller
     public function reverseAdjustment(Request $request, PhysicalCount $physicalCount, DocumentReversalService $service): RedirectResponse
     {
         Gate::authorize('update', $physicalCount);
+        abort_unless($physicalCount->document->type === 'RPCI', 404);
         $adjustment = $physicalCount->adjustmentDocument;
         abort_if($adjustment === null, 404);
         $service->reverse($adjustment, $request->only(['document_date', 'reason', 'signatory_id']), $request->user());

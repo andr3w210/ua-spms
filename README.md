@@ -1,6 +1,6 @@
 # UA Supply and Property Management System
 
-Stage 4 foundation using Laravel 13, Breeze (Blade), Spatie Permission and
+Stage 5 foundation using Laravel 13, Breeze (Blade), Spatie Permission and
 Spatie Activitylog. Laravel 13 requires PHP 8.3 or later.
 
 ## Local setup
@@ -28,7 +28,7 @@ Existing seeded values are not overwritten on subsequent runs.
 
 ## Status and limitations
 
-This is a foundation, not a production-ready or COA-certified system. Property,
+This is a foundation, not a production-ready or COA-certified system. PPE,
 disposal and other later-stage module entries remain placeholders. Public registration is disabled;
 an administrator-facing account-creation screen has not yet been implemented.
 
@@ -56,8 +56,8 @@ Admin, Supply Officer and Property Custodian can create and advance IARs and
 RIS documents, approve counts and post reversals. Named reader roles can view
 them and the reports. IARs are created from pending PO lines, progress through
 draft, inspection and acceptance, and update PO balances when posted. Supply
-lines create stock receipts. Semi-expendable and PPE receipts are recorded, but
-their property records and custody are deferred to Stages 5 and 6.
+lines create stock receipts. Semi-expendable lines create property records and
+custody as described below; PPE property creation remains deferred to Stage 6.
 
 RIS issuance may be partial; the difference between requested and issued
 quantity is the shortfall. Stock is segregated by item and fund. Issues use
@@ -79,6 +79,37 @@ stock entry.
 Stock Card, Supplies Ledger Card, RSMI and RPCI screens are working data views,
 not official COA print layouts; those remain for Stage 8. Selected signatories
 identify responsible people but are not electronic signatures.
+
+## Semi-expendable property
+
+Posting an IAR creates one property record per received whole unit, initially
+assigned to the IAR receiver. The property number uses the configured SEMI
+format and a transaction-protected annual sequence. For previously posted
+IARs, an authorized user can reconcile missing semi-expendable lines from the
+IAR screen by selecting the current custodian, date and reason. Partially
+populated lines must be reviewed rather than silently reconciled.
+
+ICS and RRSP post immediately and require different current and receiving
+custodians. The RRSP recipient becomes the new accountable custodian. Custody
+is append-only: the assignment with the highest ID is current; prior rows are
+never ended or overwritten. A custody document can be reversed by a separate
+posted document only when there is no later custody or count activity, and
+the prior custodian is active. The reversal appends an assignment rather than
+erasing history. IAR reversal is blocked after custody or count activity.
+These safeguards are conservative; a subsequent reversal does not erase the
+intervening history. ICS/RRSP documents currently support at most 250 items.
+
+The RegSPI screen is a filterable issuance, return and reversal history, not an
+official COA form. RPCSP counts cover all currently available or issued
+semi-expendable property for the selected office and fund. Missing items are
+reported for investigation without changing custody or status. A count is
+rejected if custody or the inventory scope changed since the form was loaded;
+custody changes cannot be backdated before a posted count. Posted counts are
+immutable; reverse an incorrect count with a separate document and create a
+new count. Reversed counts remain part of the history and retain the same
+conservative restrictions on backdating and earlier reversals. Official layouts
+remain to be implemented. Operational procedures and form content must be verified
+against the university's applicable COA/GAM requirements.
 
 ### PO spreadsheet convention
 
@@ -118,9 +149,10 @@ The IAR, RIS and count workflows use transactions and lock the fund and item
 rows during stock changes. Model guards protect posted documents and their
 lines and prevent deletion of stock movements and allocations. Eloquent bulk
 queries, quiet operations and direct SQL bypass model events and must not be
-used to change these records. The remaining property custody, property hard-delete
-protection, operational workflows and official COA forms still require
-implementation and verification against applicable COA/GAM requirements.
+used to change these records. Property records cannot be force-deleted through
+their models, and custody history is append-only. PPE, remaining operational
+workflows and official COA forms still require implementation and verification
+against applicable COA/GAM requirements.
 
 Activity logging is configured for Eloquent model events, excluding user
 passwords and remember tokens. Bulk query updates/deletes and role assignment

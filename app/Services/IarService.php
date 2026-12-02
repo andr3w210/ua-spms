@@ -19,7 +19,11 @@ use Illuminate\Validation\ValidationException;
 
 class IarService
 {
-    public function __construct(private DocumentNumberService $numbers, private StockService $stock) {}
+    public function __construct(
+        private DocumentNumberService $numbers,
+        private StockService $stock,
+        private SemiExpendableReceiptService $semiReceipts,
+    ) {}
 
     public function create(PurchaseOrder $purchaseOrder, array $data, User $user): Iar
     {
@@ -142,6 +146,7 @@ class IarService
                 throw ValidationException::withMessages(['items' => 'At least one IAR line is required.']);
             }
             $this->stock->lockStock($document->fund_id, $iarLines->pluck('item_id')->all());
+            $receiver = null;
             foreach ($iarLines as $line) {
                 $poLine = $poLines->get($line->purchase_order_item_id);
                 if (! $poLine || (int) $poLine->item_id !== (int) $line->item_id
@@ -161,6 +166,15 @@ class IarService
                     $beforeValue = bcadd(bcmul($before, $poLine->unit_cost, 5), '0.005', 2);
                     $afterValue = bcadd(bcmul($after, $poLine->unit_cost, 5), '0.005', 2);
                     $this->stock->receive($document, $line->item_id, (string) $line->quantity, $poLine->unit_cost, $line->id, bcsub($afterValue, $beforeValue, 2));
+                } elseif (in_array($poLine->classification, [ItemClassification::SemiExpendableLow, ItemClassification::SemiExpendableHigh], true)) {
+                    if ($receiver === null) {
+                        $signatory = $document->signatories()->where('role', 'receiver')->first();
+                        $receiver = $signatory ? Employee::withTrashed()->find($signatory->employee_id) : null;
+                        if ($receiver === null) {
+                            throw ValidationException::withMessages(['receiver' => 'An active receiving custodian is required for semi-expendable property.']);
+                        }
+                    }
+                    $this->semiReceipts->createRecords($line, $document, $receiver);
                 }
                 $poLine->update(['quantity_received' => $after]);
             }

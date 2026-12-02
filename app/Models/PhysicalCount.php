@@ -41,4 +41,9 @@ class PhysicalCount extends Model
     {
         return $this->hasMany(PhysicalCountItem::class);
     }
+
+    public function propertyItems(): HasMany
+    {
+        return $this->hasMany(PropertyPhysicalCountItem::class);
+    }
 }

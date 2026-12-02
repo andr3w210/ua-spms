@@ -104,6 +104,11 @@ class Document extends Model
         return $this->hasMany(PropertyAssignment::class);
     }
 
+    public function propertyDocumentItems(): HasMany
+    {
+        return $this->hasMany(PropertyDocumentItem::class);
+    }
+
     public function propertyTransfers(): HasMany
     {
         return $this->hasMany(PropertyTransfer::class);

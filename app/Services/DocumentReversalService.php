@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\PurchaseOrderStatus;
 use App\Models\Document;
 use App\Models\Employee;
+use App\Models\Fund;
 use App\Models\PropertyRecord;
 use App\Models\PurchaseOrder;
 use App\Models\StockAllocation;
@@ -40,6 +41,7 @@ class DocumentReversalService
             $po = null;
             $poLines = collect();
             $iarLines = collect();
+            $propertyRecords = collect();
             if ($document->type === 'IAR') {
                 $iar = $document->iar()->firstOrFail();
                 if (! $iar->purchase_order_id) {
@@ -48,8 +50,17 @@ class DocumentReversalService
                 $po = PurchaseOrder::whereKey($iar->purchase_order_id)->lockForUpdate()->firstOrFail();
                 $poLines = $po->items()->orderBy('id')->lockForUpdate()->get()->keyBy('id');
                 $iarLines = $iar->items()->orderBy('id')->lockForUpdate()->get();
-                if (PropertyRecord::withTrashed()->whereIn('iar_item_id', $iarLines->modelKeys())->exists()) {
-                    throw ValidationException::withMessages(['document' => 'This receipt has property records and needs a property reversal workflow.']);
+                Fund::whereKey($document->fund_id)->lockForUpdate()->firstOrFail();
+                $propertyRecords = PropertyRecord::withTrashed()->whereIn('iar_item_id', $iarLines->modelKeys())
+                    ->orderBy('id')->lockForUpdate()->get();
+                foreach ($propertyRecords as $property) {
+                    if ($property->trashed() || $property->status !== 'available'
+                        || ! in_array($property->classification, ['semi_expendable_low', 'semi_expendable_high'], true)
+                        || $property->assignments()->count() !== 1
+                        || $property->propertyCountItems()->exists()
+                        || $property->assignments()->where('assigned_at', '>', $data['document_date'])->exists()) {
+                        throw ValidationException::withMessages(['document' => 'Property has subsequent custody or other activity and cannot be reversed with this IAR.']);
+                    }
                 }
             }
             $movements = $document->stockMovements()->orderBy('item_id')->orderBy('id')->get();
@@ -105,6 +116,9 @@ class DocumentReversalService
                     'quantity' => bcsub('0', (string) $movement->quantity, 3), 'unit_cost' => $movement->unit_cost,
                     'movement_date' => $date, 'reverses_movement_id' => $movement->id,
                 ]);
+            }
+            foreach ($propertyRecords as $property) {
+                $property->update(['status' => 'reversed']);
             }
             if ($po) {
                 foreach ($iarLines as $line) {
