@@ -48,6 +48,10 @@ class SemiExpendableCustodyService
             $issuer = Employee::findOrFail($data['issued_by']);
             $receiver = Employee::findOrFail($data['received_by']);
             $ppe = in_array($type, ['PAR', 'RRPPE', 'PTR'], true);
+            if ($ppe && ($type !== 'PTR' || (int) $issuer->id !== (int) $receiver->id)
+                && (int) $receiver->office_id !== (int) $data['office_id']) {
+                throw ValidationException::withMessages(['office_id' => "The destination office must match the new custodian's office."]);
+            }
             $expectedStatus = in_array($type, ['ICS', 'PAR'], true) ? 'available' : 'issued';
             foreach ($records as $record) {
                 $current = $record->assignments()->orderByDesc('id')->lockForUpdate()->first();

@@ -11,7 +11,7 @@ class PropertyPhysicalCountItem extends Model
 {
     use ProtectsDocumentRecords, RecordsActivity;
 
-    protected $fillable = ['physical_count_id', 'property_record_id', 'property_assignment_id', 'found', 'remarks'];
+    protected $fillable = ['physical_count_id', 'property_record_id', 'property_assignment_id', 'status_at_count', 'found', 'remarks'];
 
     protected function documentIdForGuard(bool $original): ?int
     {

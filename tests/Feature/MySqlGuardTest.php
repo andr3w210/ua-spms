@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Document;
+use App\Models\Employee;
 use App\Models\Iar;
 use App\Models\IarItem;
+use App\Models\Item;
+use App\Models\PhysicalCount;
 use App\Models\Ris;
 use App\Models\RisItem;
 use App\Models\StockAllocation;
@@ -34,8 +37,15 @@ class MySqlGuardTest extends TestCase
             $receipt = StockMovement::factory()->create();
             $issue = StockMovement::factory()->create();
             $allocation = StockAllocation::factory()->create(['receipt_movement_id' => $receipt->id, 'issue_movement_id' => $issue->id]);
+            $count = PhysicalCount::factory()->create();
+            $surplus = $count->ppeSurpluses()->create([
+                'item_id' => Item::factory()->create()->id, 'custodian_id' => Employee::factory()->create()->id,
+                'acquisition_date' => '2025-01-01', 'valuation' => '50000.00',
+                'valuation_basis' => 'Appraisal', 'evidence' => 'Inventory report',
+            ]);
             $iar->document->update(['status' => 'posted', 'posted_at' => now()]);
             $ris->document->update(['status' => 'posted', 'posted_at' => now()]);
+            $count->document->update(['status' => 'posted', 'posted_at' => now()]);
 
             foreach ([
                 ['documents', $iar->document_id, ['status' => 'draft']],
@@ -45,6 +55,7 @@ class MySqlGuardTest extends TestCase
                 ['ris_items', $risItem->id, ['quantity_requested' => 999]],
                 ['stock_movements', $receipt->id, ['quantity' => 999]],
                 ['stock_allocations', $allocation->id, ['quantity' => 999]],
+                ['ppe_count_surpluses', $surplus->id, ['valuation' => 999]],
             ] as [$table, $id, $attributes]) {
                 foreach (['update', 'delete'] as $operation) {
                     try {

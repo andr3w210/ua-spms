@@ -13,7 +13,7 @@ class PhysicalCount extends Model
 {
     use HasFactory, ProtectsDocumentRecords, RecordsActivity;
 
-    protected $fillable = ['document_id', 'adjustment_document_id', 'count_date', 'remarks'];
+    protected $fillable = ['document_id', 'adjustment_document_id', 'submitted_by_user_id', 'count_date', 'remarks'];
 
     protected function documentIdForGuard(bool $original): ?int
     {
@@ -45,5 +45,10 @@ class PhysicalCount extends Model
     public function propertyItems(): HasMany
     {
         return $this->hasMany(PropertyPhysicalCountItem::class);
+    }
+
+    public function ppeSurpluses(): HasMany
+    {
+        return $this->hasMany(PpeCountSurplus::class);
     }
 }

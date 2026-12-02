@@ -4,11 +4,13 @@ namespace App\Providers;
 
 use App\Models\Iar;
 use App\Models\PhysicalCount;
+use App\Models\PropertyRecord;
 use App\Models\PurchaseOrder;
 use App\Models\Ris;
 use App\Models\Setting;
 use App\Policies\IarPolicy;
 use App\Policies\MasterDataPolicy;
+use App\Policies\PropertyRecordPolicy;
 use App\Policies\PurchaseOrderPolicy;
 use App\Policies\RisPolicy;
 use App\Policies\SettingPolicy;
@@ -40,5 +42,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Iar::class, IarPolicy::class);
         Gate::policy(Ris::class, RisPolicy::class);
         Gate::policy(PhysicalCount::class, SupplyDocumentPolicy::class);
+        Gate::policy(PropertyRecord::class, PropertyRecordPolicy::class);
     }
 }

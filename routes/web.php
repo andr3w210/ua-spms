@@ -4,6 +4,8 @@ use App\Http\Controllers\IarController;
 use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\PhysicalCountController;
+use App\Http\Controllers\PpeController;
+use App\Http\Controllers\PpeCountController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\RisController;
@@ -21,6 +23,20 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/ppe', [PpeController::class, 'index'])->name('ppe.index');
+    Route::get('/ppe/registry', [PpeController::class, 'registry'])->name('ppe.registry');
+    Route::get('/ppe/counts', [PpeCountController::class, 'index'])->name('ppe.counts.index');
+    Route::get('/ppe/counts/create', [PpeCountController::class, 'create'])->name('ppe.counts.create');
+    Route::post('/ppe/counts', [PpeCountController::class, 'store'])->name('ppe.counts.store');
+    Route::post('/ppe/counts/{physicalCount}/submit', [PpeCountController::class, 'submit'])->name('ppe.counts.submit');
+    Route::post('/ppe/counts/{physicalCount}/approve', [PpeCountController::class, 'approve'])->name('ppe.counts.approve');
+    Route::post('/ppe/counts/{physicalCount}/reverse-adjustment', [PpeCountController::class, 'reverseAdjustment'])->name('ppe.counts.reverse-adjustment');
+    Route::get('/ppe/counts/{physicalCount}', [PpeCountController::class, 'show'])->name('ppe.counts.show');
+    Route::get('/ppe/documents/create', [PpeController::class, 'create'])->name('ppe.documents.create');
+    Route::post('/ppe/documents', [PpeController::class, 'store'])->name('ppe.documents.store');
+    Route::post('/ppe/documents/{document}/reverse', [PpeController::class, 'reverse'])->name('ppe.documents.reverse');
+    Route::get('/ppe/documents/{document}', [PpeController::class, 'document'])->name('ppe.documents.show');
+    Route::get('/ppe/{propertyRecord}', [PpeController::class, 'show'])->name('ppe.show');
     Route::get('/semi-expendable', [SemiExpendableController::class, 'index'])->name('semi-expendable.index');
     Route::get('/semi-expendable/registry', [SemiExpendableController::class, 'registry'])->name('semi-expendable.registry');
     Route::get('/semi-expendable/counts', [SemiExpendableCountController::class, 'index'])->name('semi-expendable.counts.index');

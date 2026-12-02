@@ -28,8 +28,8 @@ Existing seeded values are not overwritten on subsequent runs.
 
 ## Status and limitations
 
-This is a foundation, not a production-ready or COA-certified system. PPE,
-disposal and other later-stage module entries remain placeholders. Public registration is disabled;
+This is a foundation, not a production-ready or COA-certified system. Disposal
+and other later-stage module entries remain placeholders. Public registration is disabled;
 an administrator-facing account-creation screen has not yet been implemented.
 
 Campuses, offices, employees, suppliers, funds, UACS accounts, units and
@@ -69,11 +69,10 @@ Previously posted PPE lines without records can be reconciled from the IAR
 screen with a current custodian, date and reason. Partially populated lines
 require manual review.
 
-PPE support is still incomplete: the PPE screens, approved physical-count
-adjustments, available-for-use dates, depreciation posting and scheduling
-are not yet implemented. The depreciation calculation is not connected to
-records or the scheduler. Do not treat the current PPE records as a complete
-accounting or COA-compliant workflow.
+PPE support is still incomplete: available-for-use dates, depreciation
+posting and scheduling are not yet implemented. The depreciation calculation
+is not connected to records or the scheduler. Do not treat the current PPE
+records as a complete accounting or COA-compliant workflow.
 
 RIS issuance may be partial; the difference between requested and issued
 quantity is the shortfall. Stock is segregated by item and fund. Issues use
@@ -127,6 +126,35 @@ conservative restrictions on backdating and earlier reversals. Official layouts
 remain to be implemented. Operational procedures and form content must be verified
 against the university's applicable COA/GAM requirements.
 
+## PPE workflow
+
+The PPE screens provide a property card, ledger data view and filterable
+custody registry. Admin, Supply Officer and Property Custodian can post PAR,
+RRPPE and PTR documents. A PTR can change the custodian, the office, or both;
+custody changes and reversals append assignments. Reader roles, including
+Auditor, can view but not change property. The PPE ledger displays cost,
+recorded posted depreciation entries, accumulated depreciation and carrying
+amount; no automatic depreciation entries are created yet.
+
+RPCPPE covers the currently available or issued PPE in a selected fund and
+office. A preparer creates and submits a count; a different user with the
+Approving Authority role and a linked active employee approves it. The
+approver must also differ from the employee who counted the items. Approval
+is rejected if inventory or custody changed since the count.
+
+An approved missing item is marked `missing` for investigation and cannot
+be issued or transferred. Custody and carrying value remain unchanged: this
+is not a loss declaration, derecognition or relief from accountability. To
+restore an item, reverse the adjustment with a reason; reversal is blocked
+by subsequent property or count activity. Unrecorded assets may be entered
+as count surpluses using an existing property item, known acquisition date,
+custodian, valuation basis and evidence. Approval creates individually
+numbered property records without inventing a PO. Reversing an untouched
+surplus adjustment marks its records reversed without deleting their history.
+UA must verify the supporting documentation, valuation and accounting
+treatment before use. These screens are data views, not official COA forms,
+and they do not post accounting journal entries.
+
 ### PO spreadsheet convention
 
 The importer accepts `.xls`, `.xlsx`, or `.csv` up to 2 MB, using the supplied
@@ -156,7 +184,7 @@ at PHP 50,000 or more. Supply-versus-property is determined by the approved
 category/account mapping, subject to an authorized override. Automatic
 classification and the whole-unit requirement are enforced at PO confirmation;
 an override is recorded and must be reviewed for compliance. Annual numbering
-will use separate SEMI and PPE sequences, with permanent assigned numbers.
+uses separate SEMI and PPE sequences, with permanent assigned numbers.
 The settings seeder preserves existing settings; old
 `semi_expendable_high_value_min` and `property_number_format` keys from the
 earlier foundation are retained but are not the new approved defaults.
@@ -170,7 +198,7 @@ protect against users who can drop or alter triggers. Model guards also protect 
 lines and prevent deletion of stock movements and allocations. Eloquent bulk
 queries, quiet operations and direct SQL bypass model events and must not be
 used to change these records. Property records cannot be force-deleted through
-their models, and custody history is append-only. PPE, remaining operational
+their models, and custody history is append-only. Remaining PPE, operational
 workflows and official COA forms still require implementation and verification
 against applicable COA/GAM requirements.
 
