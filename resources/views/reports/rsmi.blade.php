@@ -9,6 +9,7 @@
             <button class="rounded bg-indigo-700 px-3 py-2 text-white">Show</button>
         </form>
         @if ($rows !== null)
+            <a href="{{ route('reports.rsmi.pdf', ['fund_id' => $filters['fund_id'], 'from' => $from, 'to' => $to]) }}" class="rounded bg-indigo-700 px-3 py-2 text-white">Print PDF</a>
             <p class="text-sm">Reversals are shown in the period in which they are posted. Values use FIFO.</p>
             @php($total = '0.00')
             <div class="overflow-x-auto rounded bg-white p-4 shadow"><table class="w-full text-left text-sm"><thead><tr><th>Office</th><th>UACS</th><th>Item</th><th>Quantity</th><th>Amount</th></tr></thead><tbody>

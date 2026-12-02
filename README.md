@@ -97,9 +97,12 @@ unit cost and valuation basis. Counts must be repeated if stock changes before
 approval. These approved surplus adjustments are the exception to PO-sourced
 stock entry.
 
-Stock Card, Supplies Ledger Card, RSMI and RPCI screens are working data views,
-not official COA print layouts; those remain for Stage 8. Selected signatories
-identify responsible people but are not electronic signatures.
+Stock Card, Supplies Ledger Card, RSMI and RPCI screens remain working data
+views. Their Stage 8A-1 Print PDF routes render the COA Appendix 58, 57, 64 and
+66 layouts; IAR and RIS PDFs render Appendices 62 and 63. PDF generation is
+read-only and audited. Fields without corresponding stored data print blank,
+and selected names under signature lines are not electronic signatures. Other
+official forms and exports remain for later Stage 8 work.
 
 ## Semi-expendable property
 

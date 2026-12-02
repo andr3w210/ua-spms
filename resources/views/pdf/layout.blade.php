@@ -41,9 +41,19 @@
         .checkbox { display: inline-block; width: 8pt; height: 8pt; border: 0.7pt solid #111; }
         .small { font-size: 7pt; }
         .tight th, .tight td { padding: 2pt 1.5pt; }
-        .slc { font-size: 5.5pt; }
+        .slc { font-size: 6.6pt; }
         .slc th, .slc td { padding: 2pt 1pt; }
-        .rpc i { font-style: normal; }
+        .slc th { font-size: 7.2pt; }
+        .rsmi { font-size: 6pt; line-height: 1; }
+        .rsmi th, .rsmi td { padding: 1pt; }
+        .rsmi .signature-line { height: 16pt; }
+        .rsmi .signature-caption { font-size: 5.5pt; }
+        .rpc-form { font-size: 6pt; line-height: 1; }
+        .rpc-form p { margin: 2pt 0; }
+        .rpc-form .signature-line { height: 12pt; }
+        .rpc-form .signature-caption { font-size: 5pt; }
+        .rpc { font-size: 6pt; line-height: 1; }
+        .rpc th, .rpc td { padding: 1pt; }
     </style>
 </head>
 <body>

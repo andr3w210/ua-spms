@@ -9,9 +9,11 @@ use App\Models\Item;
 use App\Models\Office;
 use App\Models\PhysicalCount;
 use App\Services\DocumentReversalService;
+use App\Services\Pdf\InventoryReportPdfService;
 use App\Services\PhysicalCountService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -50,6 +52,14 @@ class PhysicalCountController extends Controller
         $physicalCount->load(['document.signatories', 'adjustmentDocument.reversals', 'items.item.unit']);
 
         return view('physical-counts.show', ['count' => $physicalCount, 'employees' => Employee::orderBy('name')->get()]);
+    }
+
+    public function pdf(PhysicalCount $physicalCount, InventoryReportPdfService $service): Response
+    {
+        Gate::authorize('view', $physicalCount);
+        abort_unless($physicalCount->document->type === 'RPCI', 404);
+
+        return $service->rpci($physicalCount, request()->user());
     }
 
     public function submit(Request $request, PhysicalCount $physicalCount, PhysicalCountService $service): RedirectResponse

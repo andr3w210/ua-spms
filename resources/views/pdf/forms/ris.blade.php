@@ -46,11 +46,8 @@
                     @foreach (['requested_by' => 'Requested by', 'approved_by' => 'Approved by', 'issued_by' => 'Issued by', 'received_by' => 'Received by'] as $role => $label)
                         <td style="width: 25%; vertical-align: top">
                             <strong>{{ $label }}</strong>
-                            <p>Signature:</p>
-                            @include('pdf.partials.signature-block', [
-                                'name' => $signatories[$role]?->name,
-                                'designation' => $signatories[$role]?->position,
-                            ])
+                            <p style="margin-bottom: 0">Signature:</p>
+                            <div class="signature-line"></div>
                             <p>Printed Name: {{ $signatories[$role]?->name }}</p>
                             <p>Designation: {{ $signatories[$role]?->position }}</p>
                             <p>Date: {{ $signatories[$role]?->signed_at?->format('Y-m-d') }}</p>

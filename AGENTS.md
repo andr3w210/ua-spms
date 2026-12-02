@@ -5,8 +5,9 @@ Manual (GAM) rules. Operated strictly by the Supply Office. Read README.md first
 
 ## Stack
 Laravel, Breeze (Blade), Tailwind, Alpine, spatie/laravel-permission, spatie/laravel-activitylog,
-maatwebsite/excel. DB: MySQL on XAMPP (127.0.0.1:3306, db `ua_spms`); tests also run on SQLite
-(MySQL-only tests are skipped there). Add dompdf and simple-qrcode when Stage 8 starts.
+maatwebsite/excel, and barryvdh/laravel-dompdf. DB: MySQL on XAMPP (127.0.0.1:3306, db
+`ua_spms`); tests also run on SQLite (MySQL-only tests are skipped there). Add simple-qrcode
+when Stage 8B starts.
 
 ## Core concept
 ALL supply and property data enters through uploaded Purchase Orders (PO). Flow:
@@ -16,14 +17,16 @@ Semi-Expendable, or PPE -> issue (RIS / ICS / PAR) -> transfer, return, loss, di
 ## Status
 - Done: Stage 1 scaffold/schema, 2 master data + settings, 3 PO import, 4 IAR/RIS/stock/Stock Card/
   SLC/RSMI/RPCI, 5 semi-expendable (ICS, registry, counts), 6 PPE (PAR, RRPPE, PTR, PPELC,
-  RPCPPE, straight-line depreciation with monthly `ppe:depreciate`).
+  RPCPPE, straight-line depreciation with monthly `ppe:depreciate`), and Stage 8A-1 official
+  supplies PDFs (IAR, RIS, Stock Card, Supplies Ledger Card, RSMI, RPCI).
 - Accounting Staff is active when `SPMS_ACCOUNTING_ENABLED=true` (default in `.env.example`).
   Keep role groups centralized in App\Support\Roles. Accounting can read records and reports
   and manage PPE depreciation, but remains read-only for supplies, PO import, counts, and disposal.
   Preserve the "Accounting Staff" role and "Accounting Office" office.
-- Next: Stage 7 (RLSDDP, IIRUP, WMR, disposal workflow), Stage 8 (PDF/Excel exports matching COA
-  forms, QR labels, PO register, traceability, dashboard), Stage 9 (test review, backup command,
-  security hardening, deployment guide).
+- Next: Stage 7 (RLSDDP, IIRUP, WMR, disposal workflow), then after approval Stage 8A-2 official
+  semi-expendable/PPE PDFs, Stage 8B exports/QR labels/PO register/traceability/dashboard, and
+  Stage 9 (test review, backup command, security hardening, deployment guide). Do not start the next
+  stage without approval.
 
 ## Architecture conventions
 - Business logic in app/Services (IarService, RisService, StockService, DepreciationService, ...);

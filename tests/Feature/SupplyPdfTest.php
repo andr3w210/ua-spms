@@ -153,7 +153,7 @@ class SupplyPdfTest extends TestCase
             'document' => $ris->document->load('office'),
             'entityName' => 'Test Entity',
             'purpose' => 'Office supplies',
-            'watermark' => null,
+            'watermark' => 'DRAFT - NOT POSTED',
             'signatories' => [
                 'requested_by' => null, 'approved_by' => null, 'issued_by' => null, 'received_by' => null,
             ],
@@ -172,6 +172,7 @@ class SupplyPdfTest extends TestCase
         $this->assertStringContainsString('Purpose:', $risHtml);
         $this->assertStringContainsString('Shortfall: 2.000', $risHtml);
         $this->assertStringContainsString('AO 6/15/02', $risHtml);
+        $this->assertStringContainsString('DRAFT - NOT POSTED', $risHtml);
     }
 
     public function test_iar_pagination_repeats_blank_rows_but_places_signatures_once(): void
@@ -204,5 +205,37 @@ class SupplyPdfTest extends TestCase
         $this->assertSame(1, substr_count($html, 'Inspection Officer/Inspection Committee'));
         $this->assertStringContainsString('Page 1 of 2', $html);
         $this->assertStringContainsString('Page 2 of 2', $html);
+    }
+
+    public function test_ris_pagination_repeats_column_headings_and_keeps_signatures_on_last_page(): void
+    {
+        $ris = Ris::factory()->create();
+        $lines = [];
+        for ($index = 1; $index <= 21; $index++) {
+            $lines[] = [
+                'stock_number' => 'RIS-'.$index,
+                'unit' => 'box',
+                'description' => 'Pens',
+                'requested' => '1.000',
+                'issued' => '1.000',
+                'remarks' => '',
+            ];
+        }
+        $html = app(FormPdfService::class)->renderHtml('pdf.forms.ris', [
+            'document' => $ris->document->load('office'),
+            'entityName' => 'Test Entity',
+            'purpose' => 'One purpose only',
+            'watermark' => 'DRAFT - NOT POSTED',
+            'signatories' => [
+                'requested_by' => null, 'approved_by' => null, 'issued_by' => null, 'received_by' => null,
+            ],
+            'pages' => PdfPagination::pages($lines, 20),
+        ]);
+
+        $this->assertSame(1, substr_count($html, 'One purpose only'));
+        $this->assertSame(1, substr_count($html, 'AO 6/15/02'));
+        $this->assertStringContainsString('Page 1 of 2', $html);
+        $this->assertStringContainsString('Page 2 of 2', $html);
+        $this->assertSame(2, substr_count($html, 'Stock Available?'));
     }
 }

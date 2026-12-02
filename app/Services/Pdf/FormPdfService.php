@@ -2,10 +2,10 @@
 
 namespace App\Services\Pdf;
 
-use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Http\Response;
-use Illuminate\Database\Eloquent\Model;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Response;
 
 class FormPdfService
 {

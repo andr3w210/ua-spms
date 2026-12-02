@@ -4,6 +4,7 @@
         @if (session('status'))<p class="rounded bg-green-100 p-3">{{ session('status') }}</p>@endif
         @if ($errors->any())<div class="rounded bg-red-100 p-4" role="alert"><ul class="list-inside list-disc">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         <div class="overflow-x-auto rounded bg-white p-4 shadow">
+            <a href="{{ route('physical-counts.pdf', $count) }}" class="rounded bg-indigo-700 px-3 py-2 text-white">Print PDF</a>
             <x-supply-document-metadata :document="$count->document" />
             <p>Count date: {{ $count->count_date->format('Y-m-d') }} | Status: {{ ucfirst($count->document->status) }}</p>
             @if ($count->adjustmentDocument)<p>Adjustment: {{ $count->adjustmentDocument->document_number }}{{ $count->adjustmentDocument->reversals->isNotEmpty() ? ' (reversed)' : '' }}</p>@endif

@@ -65,6 +65,36 @@ class InventoryReportService
         return collect(array_values($groups));
     }
 
+    public function rsmiEntries(int $fundId, string $from, string $to): Collection
+    {
+        $movements = StockMovement::where('fund_id', $fundId)
+            ->whereDate('movement_date', '>=', $from)
+            ->whereDate('movement_date', '<=', $to)
+            ->with([
+                'document.office', 'item.chartOfAccount', 'item.unit',
+                'issueAllocations.receipt', 'reversedMovement.document',
+                'reversedMovement.issueAllocations.receipt',
+            ])
+            ->orderBy('movement_date')->orderBy('id')->get();
+
+        return $movements->filter(function (StockMovement $movement): bool {
+            $original = $movement->reversedMovement;
+            $isIssue = $movement->document->type === 'RIS' && bccomp((string) $movement->quantity, '0', 3) < 0;
+            $isIssueReversal = $movement->document->type === 'REV' && $original
+                && $original->document->type === 'RIS' && bccomp((string) $original->quantity, '0', 3) < 0;
+
+            return $isIssue || $isIssueReversal;
+        })->map(function (StockMovement $movement): array {
+            return [
+                'movement' => $movement,
+                'document' => $movement->document,
+                'item' => $movement->item,
+                'quantity' => bcsub('0', (string) $movement->quantity, 3),
+                'amount' => bcsub('0', $this->movementValue($movement), 2),
+            ];
+        })->values();
+    }
+
     private function movementValue(StockMovement $movement): string
     {
         if ($movement->reverses_movement_id !== null) {

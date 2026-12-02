@@ -90,9 +90,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/ris/{ris}/issue', [RisController::class, 'issue'])->name('ris.issue');
     Route::post('/ris/{ris}/reverse', [RisController::class, 'reverse'])->name('ris.reverse');
     Route::get('/reports/stock-card', [InventoryReportController::class, 'stockCard'])->name('reports.stock-card');
+    Route::get('/reports/stock-card/pdf', [InventoryReportController::class, 'stockCardPdf'])->name('reports.stock-card.pdf');
     Route::get('/reports/supplies-ledger', [InventoryReportController::class, 'suppliesLedger'])->name('reports.supplies-ledger');
+    Route::get('/reports/supplies-ledger/pdf', [InventoryReportController::class, 'suppliesLedgerPdf'])->name('reports.supplies-ledger.pdf');
     Route::get('/reports/rsmi', [InventoryReportController::class, 'rsmi'])->name('reports.rsmi');
+    Route::get('/reports/rsmi/pdf', [InventoryReportController::class, 'rsmiPdf'])->name('reports.rsmi.pdf');
     Route::resource('physical-counts', PhysicalCountController::class)->only(['index', 'create', 'store', 'show']);
+    Route::get('/physical-counts/{physical_count}/pdf', [PhysicalCountController::class, 'pdf'])->name('physical-counts.pdf');
     Route::post('/physical-counts/{physical_count}/submit', [PhysicalCountController::class, 'submit'])->name('physical-counts.submit');
     Route::post('/physical-counts/{physical_count}/approve', [PhysicalCountController::class, 'approve'])->name('physical-counts.approve');
     Route::post('/physical-counts/{physical_count}/reverse-adjustment', [PhysicalCountController::class, 'reverseAdjustment'])->name('physical-counts.reverse-adjustment');
