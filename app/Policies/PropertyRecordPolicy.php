@@ -28,4 +28,9 @@ class PropertyRecordPolicy
             && (int) $count->document->created_by !== (int) $user->id
             && (int) $count->submitted_by_user_id !== (int) $user->id;
     }
+
+    public function manageDepreciation(User $user): bool
+    {
+        return $user->hasAnyRole(['Admin', 'Accounting Staff']);
+    }
 }

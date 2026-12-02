@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SettingsUpdateRequest;
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -26,7 +27,12 @@ class SettingsController extends Controller
         $settings = Setting::whereIn('key', array_keys(self::FIELDS))->pluck('value', 'key');
         abort_if($settings->count() !== count(self::FIELDS), 503, 'Required settings are missing; run the database seeder.');
 
-        return view('settings.edit', ['fields' => self::FIELDS, 'settings' => $settings]);
+        return view('settings.edit', [
+            'fields' => self::FIELDS,
+            'settings' => $settings,
+            'depreciationActor' => Setting::where('key', 'depreciation_actor_user_id')->value('value'),
+            'depreciationActors' => User::role(['Admin', 'Accounting Staff'])->whereHas('employee')->orderBy('name')->get(),
+        ]);
     }
 
     public function update(SettingsUpdateRequest $request): RedirectResponse

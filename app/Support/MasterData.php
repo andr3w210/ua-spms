@@ -49,6 +49,7 @@ class MasterData
             'categories' => ['label' => 'Categories', 'model' => Category::class, 'fields' => [
                 'name' => ['label' => 'Name'],
                 'type' => ['label' => 'Type', 'choices' => ['supplies' => 'Supplies', 'property' => 'Property']],
+                'useful_life_months' => ['label' => 'PPE useful life (months)', 'optional' => true],
             ]],
             'classification-mappings' => ['label' => 'Classification mappings', 'model' => ClassificationMapping::class, 'order_by' => 'id', 'fields' => [
                 'category_id' => ['label' => 'Category', 'options' => Category::class],

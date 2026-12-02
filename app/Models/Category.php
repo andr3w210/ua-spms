@@ -12,7 +12,7 @@ class Category extends Model
 {
     use HasFactory, RecordsActivity, SoftDeletes;
 
-    protected $fillable = ['name', 'type'];
+    protected $fillable = ['name', 'type', 'useful_life_months'];
 
     public function items(): HasMany
     {

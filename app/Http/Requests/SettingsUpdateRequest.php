@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Setting;
+use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -27,6 +28,12 @@ class SettingsUpdateRequest extends FormRequest
             'semi_expendable_low_value_max' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:999999999999.99'],
             'ppe_min' => ['required', 'numeric', 'decimal:0,2', 'gt:semi_expendable_low_value_max', 'max:999999999999.99'],
             'depreciation_residual_percent' => ['required', 'numeric', 'decimal:0,2', 'between:0,100'],
+            'depreciation_actor_user_id' => ['nullable', 'integer', function (string $attribute, mixed $value, Closure $fail): void {
+                $user = User::find($value);
+                if (! $user || ! $user->hasAnyRole(['Admin', 'Accounting Staff']) || ! $user->employee) {
+                    $fail('Select an admin or accounting user linked to an active employee.');
+                }
+            }],
             'semi_property_number_format' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/', $format, 'different:ppe_property_number_format'],
             'ppe_property_number_format' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/', $format],
         ];

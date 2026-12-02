@@ -10,7 +10,7 @@
         <form class="space-y-5 rounded bg-white p-6 shadow" method="POST" action="{{ route('settings.update') }}">
             @csrf @method('PUT')
             <p class="text-sm text-gray-600">Number formats must contain YEAR and SERIAL exactly once. Changing settings does not renumber existing property.</p>
-            <p class="text-sm text-gray-600">Classification, numbering and depreciation workflows are planned and do not yet use these settings.</p>
+            <p class="text-sm text-gray-600">Depreciation uses a designated user linked to an employee. Estimates are fixed when an asset is activated.</p>
             @foreach ($fields as $key => $label)
                 <div>
                     <x-input-label :for="$key" :value="$label" />
@@ -18,6 +18,16 @@
                     <x-input-error :messages="$errors->get($key)" class="mt-2" />
                 </div>
             @endforeach
+            <div>
+                <x-input-label for="depreciation_actor_user_id" value="Scheduled depreciation actor" />
+                <select id="depreciation_actor_user_id" name="depreciation_actor_user_id" class="mt-1 block w-full rounded border-gray-300">
+                    <option value="">Not configured</option>
+                    @foreach ($depreciationActors as $actor)
+                        <option value="{{ $actor->id }}" @selected((string) old('depreciation_actor_user_id', $depreciationActor) === (string) $actor->id)>{{ $actor->name }}</option>
+                    @endforeach
+                </select>
+                <x-input-error :messages="$errors->get('depreciation_actor_user_id')" class="mt-2" />
+            </div>
             <x-primary-button>Save settings</x-primary-button>
         </form>
     </div>

@@ -60,7 +60,11 @@ class MasterDataRequest extends FormRequest
                 'name' => [...$required, Rule::unique('units', 'name')->ignore($id)],
                 'abbreviation' => [...$required, Rule::unique('units', 'abbreviation')->ignore($id)],
             ],
-            'categories' => ['name' => [...$required, Rule::unique('categories', 'name')->ignore($id)], 'type' => ['required', Rule::in(['supplies', 'property'])]],
+            'categories' => [
+                'name' => [...$required, Rule::unique('categories', 'name')->ignore($id)],
+                'type' => ['required', Rule::in(['supplies', 'property'])],
+                'useful_life_months' => ['nullable', 'integer', 'min:1', 'max:4294967295'],
+            ],
             'classification-mappings' => [
                 'category_id' => ['required', 'integer', $active('categories')],
                 'chart_of_account_id' => ['required', 'integer', $active('chart_of_accounts'), Rule::unique('classification_mappings', 'chart_of_account_id')->where('category_id', $categoryId)->ignore($id)],

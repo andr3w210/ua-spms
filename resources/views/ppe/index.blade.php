@@ -8,6 +8,7 @@
         @endcan
         <a class="mr-4 text-indigo-700" href="{{ route('ppe.registry') }}">PPE registry</a>
         <a class="mr-4 text-indigo-700" href="{{ route('ppe.counts.index') }}">RPCPPE counts</a>
+        <a class="mr-4 text-indigo-700" href="{{ route('ppe.depreciation.schedule') }}">Depreciation schedule</a>
         <div class="mt-4 overflow-x-auto rounded bg-white p-4 shadow"><table class="w-full text-left text-sm"><thead><tr><th>Property number</th><th>Item</th><th>Status</th><th>Current custodian</th></tr></thead><tbody>
             @forelse ($records as $record)<tr class="border-t"><td><a class="text-indigo-700" href="{{ route('ppe.show', $record) }}">{{ $record->property_number }}</a></td><td>{{ $record->item->name }}</td><td>{{ $record->status }}</td><td>{{ $record->currentAssignment?->employee?->name ?? 'Missing custody' }}</td></tr>@empty<tr><td colspan="4">No PPE records.</td></tr>@endforelse
         </tbody></table><div class="mt-4">{{ $records->links() }}</div></div>

@@ -1,6 +1,6 @@
 # UA Supply and Property Management System
 
-Stage 5 foundation using Laravel 13, Breeze (Blade), Spatie Permission and
+Stage 6 foundation using Laravel 13, Breeze (Blade), Spatie Permission and
 Spatie Activitylog. Laravel 13 requires PHP 8.3 or later.
 
 ## Local setup
@@ -69,11 +69,6 @@ Previously posted PPE lines without records can be reconciled from the IAR
 screen with a current custodian, date and reason. Partially populated lines
 require manual review.
 
-PPE support is still incomplete: available-for-use dates, depreciation
-posting and scheduling are not yet implemented. The depreciation calculation
-is not connected to records or the scheduler. Do not treat the current PPE
-records as a complete accounting or COA-compliant workflow.
-
 RIS issuance may be partial; the difference between requested and issued
 quantity is the shortfall. Stock is segregated by item and fund. Issues use
 FIFO receipt lots and centavo-valued allocations. Fractional partial receipts
@@ -133,8 +128,7 @@ custody registry. Admin, Supply Officer and Property Custodian can post PAR,
 RRPPE and PTR documents. A PTR can change the custodian, the office, or both;
 custody changes and reversals append assignments. Reader roles, including
 Auditor, can view but not change property. The PPE ledger displays cost,
-recorded posted depreciation entries, accumulated depreciation and carrying
-amount; no automatic depreciation entries are created yet.
+posted depreciation and reversals, accumulated depreciation and carrying amount.
 
 RPCPPE covers the currently available or issued PPE in a selected fund and
 office. A preparer creates and submits a count; a different user with the
@@ -154,6 +148,43 @@ surplus adjustment marks its records reversed without deleting their history.
 UA must verify the supporting documentation, valuation and accounting
 treatment before use. These screens are data views, not official COA forms,
 and they do not post accounting journal entries.
+
+### PPE depreciation
+
+Back up and review the database before applying the Stage 6 migrations; do not
+run migrations against a shared database without authorization. Set a positive
+useful life in months for each applicable property category. An Admin or
+Accounting Staff member records the actual available-for-use date on each PPE
+card. Activation snapshots that category's life and the configured residual
+percentage (default 5%) for the asset; later settings changes do not change
+activated estimates. Estimate changes require a reviewed adjustment workflow,
+which is not yet implemented. Assets not activated are reported but not posted.
+
+In Settings, an Admin selects the scheduler actor: an Admin or Accounting Staff
+user linked to an active employee. Configure the Laravel scheduler to invoke
+`php artisan schedule:run` every minute on the host. Depreciation is scheduled
+on the first day of each month at 01:00 Asia/Manila for the previous completed
+month. `php artisan ppe:depreciate 2025-01` posts through a specified completed
+month; omitting the period uses the previous month. Posting catches up in order,
+is idempotent and uses the COA 15th-day convention: availability by the 15th
+starts that month, otherwise the following month. Disposed, lost and reversed
+assets are skipped; `missing` remains depreciable pending investigation.
+Historical custody and document metadata must be verifiable, or the transaction
+fails for review. A failed asset rolls back the run, except that blocked reversed
+periods are reported while unrelated successful postings are retained.
+
+Admin or Accounting Staff may reverse entries from the PPE card with a reason,
+starting with the latest period. Reversed periods are not automatically reposted:
+the command reports them and returns failure. After review, an authorized
+operator with restricted host access may explicitly run
+`php artisan ppe:depreciate 2025-01 --repost-reversed`; the configured actor
+is recorded as the causer. This option reposts all eligible reversed periods
+encountered through the selected month, so review the affected assets first.
+The period-filtered schedule compares formula estimates to posted entries and
+reversals; estimates are not journal entries. Existing legacy entries or
+inconsistent histories require reconciliation rather than automatic repair.
+Accounting treatment, dates, useful lives and residual values must be confirmed
+against current COA guidance and university policy before operational use.
 
 ### PO spreadsheet convention
 

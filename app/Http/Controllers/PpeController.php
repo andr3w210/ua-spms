@@ -32,10 +32,13 @@ class PpeController extends Controller
         abort_unless($propertyRecord->classification === 'ppe', 404);
         $propertyRecord->load(['item', 'fund', 'iarItem.iar.document', 'assignments.employee',
             'assignments.office', 'assignments.document',
-            'depreciationEntries' => fn ($query) => $query->whereHas('document', fn ($query) => $query->where('status', 'posted'))->with('document')->orderBy('period')]);
+            'depreciationEntries' => fn ($query) => $query->whereHas('document', fn ($query) => $query->where('status', 'posted'))->with(['document', 'reversal.document'])->orderBy('period')->orderBy('revision')]);
         $accumulated = '0.00';
         foreach ($propertyRecord->depreciationEntries as $entry) {
             $accumulated = bcadd($accumulated, (string) $entry->amount, 2);
+            if ($entry->reversal && $entry->reversal->document->status === 'posted') {
+                $accumulated = bcadd($accumulated, (string) $entry->reversal->amount, 2);
+            }
         }
 
         return view('ppe.show', [

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DepreciationController;
 use App\Http\Controllers\IarController;
 use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\MasterDataController;
@@ -25,6 +26,9 @@ Route::get('/dashboard', function () {
 Route::middleware('auth')->group(function () {
     Route::get('/ppe', [PpeController::class, 'index'])->name('ppe.index');
     Route::get('/ppe/registry', [PpeController::class, 'registry'])->name('ppe.registry');
+    Route::get('/ppe/depreciation/schedule', [DepreciationController::class, 'schedule'])->name('ppe.depreciation.schedule');
+    Route::post('/ppe/depreciation/{depreciationEntry}/reverse', [DepreciationController::class, 'reverse'])->name('ppe.depreciation.reverse');
+    Route::post('/ppe/{propertyRecord}/activate-depreciation', [DepreciationController::class, 'activate'])->name('ppe.depreciation.activate');
     Route::get('/ppe/counts', [PpeCountController::class, 'index'])->name('ppe.counts.index');
     Route::get('/ppe/counts/create', [PpeCountController::class, 'create'])->name('ppe.counts.create');
     Route::post('/ppe/counts', [PpeCountController::class, 'store'])->name('ppe.counts.store');

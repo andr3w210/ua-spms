@@ -20,6 +20,7 @@
         @hasanyrole('Admin|Supply Officer|Property Custodian|Accounting Staff|Requesting Officer|Department Head/Requesting Officer|Auditor|Approving Authority')
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('semi-expendable.index') }}">Semi-expendable property</a>
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('ppe.index') }}">Property, plant and equipment</a>
+            <a class="block rounded px-6 py-1 hover:bg-slate-700" href="{{ route('ppe.depreciation.schedule') }}">Depreciation schedule</a>
         @endhasanyrole
         @hasanyrole('Admin|Property Custodian|Accounting Staff|Requesting Officer|Department Head/Requesting Officer|Auditor|Approving Authority')
             <span class="block px-3 py-2 text-slate-400">Disposal <span class="text-xs">(planned)</span></span>

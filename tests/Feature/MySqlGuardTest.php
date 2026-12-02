@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\DepreciationEntry;
+use App\Models\DepreciationReversal;
 use App\Models\Document;
 use App\Models\Employee;
 use App\Models\Iar;
@@ -38,6 +40,12 @@ class MySqlGuardTest extends TestCase
             $issue = StockMovement::factory()->create();
             $allocation = StockAllocation::factory()->create(['receipt_movement_id' => $receipt->id, 'issue_movement_id' => $issue->id]);
             $count = PhysicalCount::factory()->create();
+            $depreciationDocument = Document::factory()->create(['type' => 'DEP']);
+            $depreciation = DepreciationEntry::factory()->create(['document_id' => $depreciationDocument->id]);
+            $reversalDocument = Document::factory()->create(['type' => 'REV']);
+            $depreciationReversal = DepreciationReversal::create([
+                'depreciation_entry_id' => $depreciation->id, 'document_id' => $reversalDocument->id, 'amount' => '-100.00',
+            ]);
             $surplus = $count->ppeSurpluses()->create([
                 'item_id' => Item::factory()->create()->id, 'custodian_id' => Employee::factory()->create()->id,
                 'acquisition_date' => '2025-01-01', 'valuation' => '50000.00',
@@ -56,6 +64,8 @@ class MySqlGuardTest extends TestCase
                 ['stock_movements', $receipt->id, ['quantity' => 999]],
                 ['stock_allocations', $allocation->id, ['quantity' => 999]],
                 ['ppe_count_surpluses', $surplus->id, ['valuation' => 999]],
+                ['depreciation_entries', $depreciation->id, ['amount' => 999]],
+                ['depreciation_reversals', $depreciationReversal->id, ['amount' => 999]],
             ] as [$table, $id, $attributes]) {
                 foreach (['update', 'delete'] as $operation) {
                     try {

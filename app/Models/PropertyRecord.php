@@ -17,17 +17,25 @@ class PropertyRecord extends Model
 
     protected static function booted(): void
     {
+        static::updating(function (self $record): void {
+            if ($record->isDirty(['available_for_use_date', 'useful_life_months', 'residual_value', 'acquisition_cost', 'acquisition_date', 'classification', 'fund_id', 'item_id'])
+                && ($record->getRawOriginal('available_for_use_date') !== null
+                    || self::withTrashed()->whereKey($record->getKey())->whereNotNull('available_for_use_date')->exists())) {
+                throw new LogicException('Activated depreciation estimates cannot be changed without a reviewed adjustment.');
+            }
+        });
         static::forceDeleting(function (): void {
             throw new LogicException('Property records cannot be permanently deleted.');
         });
     }
 
-    protected $fillable = ['item_id', 'fund_id', 'iar_item_id', 'property_number', 'classification', 'acquisition_date', 'acquisition_cost', 'useful_life_months', 'residual_value', 'status'];
+    protected $fillable = ['item_id', 'fund_id', 'iar_item_id', 'property_number', 'classification', 'acquisition_date', 'available_for_use_date', 'acquisition_cost', 'useful_life_months', 'residual_value', 'status'];
 
     protected function casts(): array
     {
         return [
             'acquisition_date' => 'date',
+            'available_for_use_date' => 'date',
             'acquisition_cost' => 'decimal:2',
             'residual_value' => 'decimal:2',
         ];
