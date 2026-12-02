@@ -20,6 +20,8 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', function () {
+    \Illuminate\Support\Facades\Gate::authorize('viewAny', \App\Models\PropertyRecord::class);
+
     return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 

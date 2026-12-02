@@ -51,7 +51,7 @@ class PpeScreensTest extends TestCase
             Role::findOrCreate($role);
             $user = User::factory()->create();
             $user->assignRole($role);
-            $this->actingAs($user)->get(route('ppe.index'))->assertOk();
+            $this->actingAs($user)->get(route('ppe.index'))->assertStatus($role === 'Accounting Staff' ? 403 : 200);
             $this->get(route('ppe.documents.create', ['type' => 'PTR']))->assertStatus($canCreate ? 200 : 403);
             $this->get(route('ppe.counts.create'))->assertStatus($canCreate ? 200 : 403);
         }

@@ -7,6 +7,7 @@ use App\Models\ChartOfAccount;
 use App\Models\Office;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Roles;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -27,7 +28,7 @@ class DatabaseSeeder extends Seeder
             app(PermissionRegistrar::class)->forgetCachedPermissions();
         }
 
-        foreach (['Admin', 'Supply Officer', 'Property Custodian', 'Accounting Staff', 'Requesting Officer', 'Auditor', 'Approving Authority'] as $name) {
+        foreach (Roles::seededRoles() as $name) {
             Role::findOrCreate($name, 'web');
         }
 

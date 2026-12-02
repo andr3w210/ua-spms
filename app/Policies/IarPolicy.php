@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\User;
+use App\Support\Roles;
 
 class IarPolicy
 {
@@ -18,7 +19,7 @@ class IarPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasAnyRole(['Admin', 'Supply Officer']);
+        return $user->hasAnyRole(Roles::supplyTransactionRoles());
     }
 
     public function submit(User $user): bool

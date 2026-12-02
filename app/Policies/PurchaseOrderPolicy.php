@@ -3,16 +3,17 @@
 namespace App\Policies;
 
 use App\Models\User;
+use App\Support\Roles;
 
 class PurchaseOrderPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole(['Admin', 'Supply Officer', 'Property Custodian', 'Accounting Staff', 'Requesting Officer', 'Department Head/Requesting Officer', 'Auditor', 'Approving Authority']);
+        return $user->hasAnyRole(Roles::viewRoles());
     }
 
     public function create(User $user): bool
     {
-        return $user->hasAnyRole(['Admin', 'Supply Officer']);
+        return $user->hasAnyRole(Roles::supplyTransactionRoles());
     }
 }

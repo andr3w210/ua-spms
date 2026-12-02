@@ -33,7 +33,7 @@ class PpeDepreciationTest extends TestCase
         $this->travelTo(CarbonImmutable::parse('2026-03-10 12:00:00', 'Asia/Manila'));
     }
 
-    private function actor(string $role = 'Accounting Staff'): User
+    private function actor(string $role = 'Supply Officer'): User
     {
         $user = User::factory()->create();
         $user->assignRole($role);
@@ -212,11 +212,12 @@ class PpeDepreciationTest extends TestCase
         ])->assertSessionHasErrors('useful_life_months');
         $record = $this->asset();
         $stale = PropertyRecord::findOrFail($record->id);
-        foreach (['Auditor', 'Supply Officer', 'Property Custodian', 'Approving Authority', 'Requesting Officer'] as $role) {
+        foreach (['Auditor', 'Accounting Staff', 'Approving Authority', 'Requesting Officer'] as $role) {
             $this->actingAs($this->actor($role))->post(route('ppe.depreciation.activate', $record), [
                 'available_for_use_date' => '2025-01-15',
             ])->assertForbidden();
         }
+
         $this->actingAs($admin)->post(route('ppe.depreciation.activate', $record), [
             'available_for_use_date' => '2024-12-31',
         ])->assertSessionHasErrors('available_for_use_date');
@@ -230,6 +231,96 @@ class PpeDepreciationTest extends TestCase
             $this->assertStringContainsString('cannot be changed', $exception->getMessage());
         }
 
+    }
+
+    public function test_reversal_requires_a_different_eligible_user_when_available(): void
+    {
+        $poster = $this->actor();
+        $record = $this->asset();
+        $service = app(DepreciationService::class);
+        $service->activate($record, '2025-01-15', $poster);
+        $service->postThrough(CarbonImmutable::parse('2025-01-01'), $poster);
+        $entry = $record->depreciationEntries()->sole();
+        $reviewer = $this->actor('Property Custodian');
+        try {
+            $service->reverse($entry, '2025-02-01', 'Correction', $poster);
+            $this->fail('The posting and activating user cannot reverse while another eligible user exists.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+        $service->reverse($entry, '2025-02-01', 'Correction', $reviewer);
+        $this->assertNotNull($entry->fresh()->reversal);
+    }
+
+    public function test_supply_roles_can_manage_depreciation_but_other_roles_cannot(): void
+    {
+        foreach (['Admin', 'Supply Officer', 'Property Custodian', 'Requesting Officer', 'Approving Authority', 'Auditor', 'Accounting Staff'] as $role) {
+            $user = $this->actor($role);
+            foreach ([false, true] as $enabled) {
+                config(['spms.accounting_enabled' => $enabled]);
+                $this->assertSame(in_array($role, ['Admin', 'Supply Officer', 'Property Custodian'], true),
+                    \Gate::forUser($user)->allows('manageDepreciation', PropertyRecord::class), $role);
+            }
+        }
+    }
+
+    public function test_legacy_activation_with_unknown_user_requires_reconciliation(): void
+    {
+        $poster = $this->actor();
+        $record = $this->asset();
+        $service = app(DepreciationService::class);
+        $service->activate($record, '2025-01-15', $poster);
+        $service->postThrough(CarbonImmutable::parse('2025-01-01'), $poster);
+        \DB::table('property_records')->where('id', $record->id)->update(['depreciation_activated_by_user_id' => null]);
+        $reviewer = $this->actor('Property Custodian');
+        try {
+            $service->reverse($record->depreciationEntries()->sole(), '2025-02-01', 'Correction', $reviewer);
+            $this->fail('Unknown activation provenance requires reconciliation.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('unknown', $exception->errors()['entry'][0]);
+        }
+    }
+
+    public function test_activator_backfill_only_uses_unambiguous_matching_audit_history(): void
+    {
+        $original = \DB::getDefaultConnection();
+        config(['database.connections.migration_test' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true]]);
+        \DB::setDefaultConnection('migration_test');
+        try {
+            \Schema::create('users', fn ($table) => $table->id());
+            \Schema::create('property_records', function ($table): void {
+                $table->id();
+                $table->date('available_for_use_date')->nullable();
+            });
+            \Schema::create('activity_log', function ($table): void {
+                $table->id();
+                $table->string('subject_type');
+                $table->unsignedBigInteger('subject_id');
+                $table->string('event');
+                $table->nullableMorphs('causer');
+                $table->text('properties');
+            });
+            \DB::table('users')->insert([['id' => 1], ['id' => 2]]);
+            foreach ([1, 2, 3] as $id) {
+                \DB::table('property_records')->insert(['id' => $id, 'available_for_use_date' => '2025-01-15']);
+            }
+            foreach ([[1, 1], [2, 1], [2, 2]] as [$recordId, $userId]) {
+                \DB::table('activity_log')->insert([
+                    'subject_type' => PropertyRecord::class, 'subject_id' => $recordId, 'event' => 'updated',
+                    'causer_type' => User::class, 'causer_id' => $userId,
+                    'properties' => json_encode(['old' => ['available_for_use_date' => null],
+                        'attributes' => ['available_for_use_date' => '2025-01-15']], JSON_THROW_ON_ERROR),
+                ]);
+            }
+            $migration = require database_path('migrations/2026_12_02_070000_record_depreciation_activator.php');
+            $migration->up();
+            $this->assertSame(1, \DB::table('property_records')->where('id', 1)->value('depreciation_activated_by_user_id'));
+            $this->assertNull(\DB::table('property_records')->where('id', 2)->value('depreciation_activated_by_user_id'));
+            $this->assertNull(\DB::table('property_records')->where('id', 3)->value('depreciation_activated_by_user_id'));
+        } finally {
+            \DB::setDefaultConnection($original);
+            \DB::purge('migration_test');
+        }
     }
 
     public function test_inconsistent_legacy_history_is_rejected_without_new_postings(): void

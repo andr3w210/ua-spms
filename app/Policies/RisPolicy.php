@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Ris;
 use App\Models\User;
+use App\Support\Roles;
 
 class RisPolicy
 {
@@ -19,17 +20,17 @@ class RisPolicy
 
     public function create(User $user): bool
     {
-        if ($user->hasAnyRole(['Admin', 'Supply Officer'])) {
+        if ($user->hasAnyRole(Roles::supplyTransactionRoles())) {
             return true;
         }
 
-        return $user->hasAnyRole(['Requesting Officer', 'Department Head/Requesting Officer'])
+        return $user->hasAnyRole(Roles::requesterRoles())
             && $user->employee !== null && $user->employee->office()->whereNull('deleted_at')->exists();
     }
 
     public function createForOffice(User $user, int $officeId): bool
     {
-        if ($user->hasAnyRole(['Admin', 'Supply Officer'])) {
+        if ($user->hasAnyRole(Roles::supplyTransactionRoles())) {
             return true;
         }
 
@@ -45,18 +46,18 @@ class RisPolicy
 
     public function approve(User $user): bool
     {
-        return $user->hasRole('Approving Authority');
+        return $user->hasRole(Roles::APPROVER);
     }
 
     public function issue(User $user, Ris $ris): bool
     {
-        return $user->hasRole('Supply Officer')
+        return $user->hasRole(Roles::SUPPLY_OFFICER)
             && $ris->approved_by_user_id !== null
             && (int) $ris->approved_by_user_id !== (int) $user->id;
     }
 
     public function reverse(User $user): bool
     {
-        return $user->hasAnyRole(['Admin', 'Supply Officer']);
+        return $user->hasAnyRole(Roles::supplyTransactionRoles());
     }
 }

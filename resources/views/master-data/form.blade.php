@@ -8,7 +8,7 @@
             @csrf
             @if ($record) @method('PUT') @endif
             @foreach ($definition['fields'] as $name => $field)
-                @continue(! empty($field['admin_only']) && ! auth()->user()->hasRole('Admin'))
+                @continue(! empty($field['admin_only']) && ! auth()->user()->hasRole(\App\Support\Roles::ADMIN))
                 @php($current = $record?->$name instanceof \BackedEnum ? $record->$name->value : $record?->$name)
                 <div>
                     <x-input-label :for="$name" :value="$field['label']" />

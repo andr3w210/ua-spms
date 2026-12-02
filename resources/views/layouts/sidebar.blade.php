@@ -5,7 +5,7 @@
     </div>
     <nav class="space-y-1 px-3 pb-5 text-sm">
         <a href="{{ route('dashboard') }}" class="block rounded px-3 py-2 hover:bg-slate-700">Dashboard</a>
-        @hasanyrole('Admin|Supply Officer|Property Custodian|Accounting Staff|Requesting Officer|Department Head/Requesting Officer|Auditor|Approving Authority')
+        @if (auth()->user()->hasAnyRole(\App\Support\Roles::viewRoles()))
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('purchase-orders.index') }}">Purchase orders</a>
             <p class="px-3 pt-3 text-xs font-semibold uppercase text-slate-400">Supplies and materials</p>
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('iars.index') }}">IAR receiving</a>
@@ -16,30 +16,30 @@
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('reports.supplies-ledger') }}">Supplies Ledger Card</a>
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('reports.rsmi') }}">RSMI</a>
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('physical-counts.index') }}">RPCI</a>
-        @endhasanyrole
-        @hasanyrole('Admin|Supply Officer|Property Custodian|Accounting Staff|Requesting Officer|Department Head/Requesting Officer|Auditor|Approving Authority')
+        @endif
+        @if (auth()->user()->hasAnyRole(\App\Support\Roles::viewRoles()))
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('semi-expendable.index') }}">Semi-expendable property</a>
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('ppe.index') }}">Property, plant and equipment</a>
             <a class="block rounded px-6 py-1 hover:bg-slate-700" href="{{ route('ppe.depreciation.schedule') }}">Depreciation schedule</a>
-        @endhasanyrole
-        @hasanyrole('Admin|Property Custodian|Accounting Staff|Requesting Officer|Department Head/Requesting Officer|Auditor|Approving Authority')
+        @endif
+        @if (auth()->user()->hasAnyRole(\App\Support\Roles::viewRoles()))
             <span class="block px-3 py-2 text-slate-400">Disposal <span class="text-xs">(planned)</span></span>
-        @endhasanyrole
-        @hasanyrole('Admin|Supply Officer|Property Custodian|Accounting Staff|Auditor')
+        @endif
+        @if (auth()->user()->hasAnyRole(\App\Support\Roles::reportRoles()))
             <span class="block px-3 py-2 text-slate-400">Reports <span class="text-xs">(planned)</span></span>
-        @endhasanyrole
-        @hasanyrole('Admin|Supply Officer|Property Custodian|Accounting Staff|Requesting Officer|Department Head/Requesting Officer|Auditor|Approving Authority')
+        @endif
+        @if (auth()->user()->hasAnyRole(\App\Support\Roles::viewRoles()))
             <p class="px-3 pt-3 text-xs font-semibold uppercase text-slate-400">Master data</p>
             @foreach (\App\Support\MasterData::types() as $key => $master)
                 <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('master-data.index', ['type' => $key]) }}">{{ $master['label'] }}</a>
             @endforeach
-        @endhasanyrole
-        @hasanyrole('Admin|Auditor')
+        @endif
+        @if (auth()->user()->hasAnyRole(\App\Support\Roles::auditRoles()))
             <span class="block px-3 py-2 text-slate-400">Audit trail <span class="text-xs">(planned)</span></span>
-        @endhasanyrole
-        @role('Admin')
+        @endif
+        @if (auth()->user()->hasRole(\App\Support\Roles::ADMIN))
             <a class="block rounded px-3 py-2 hover:bg-slate-700" href="{{ route('settings.edit') }}">Settings</a>
             <span class="block px-3 py-2 text-slate-400">Users and roles <span class="text-xs">(planned)</span></span>
-        @endrole
+        @endif
     </nav>
 </aside>

@@ -10,6 +10,7 @@ use App\Models\Office;
 use App\Models\Ris;
 use App\Services\DocumentReversalService;
 use App\Services\RisService;
+use App\Support\Roles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -29,7 +30,7 @@ class RisController extends Controller
         Gate::authorize('create', Ris::class);
         $user = request()->user();
         $offices = Office::orderBy('name');
-        if (! $user->hasAnyRole(['Admin', 'Supply Officer'])) {
+        if (! $user->hasAnyRole(Roles::supplyTransactionRoles())) {
             $offices->whereKey($user->employee?->office_id);
         }
 

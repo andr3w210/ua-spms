@@ -18,7 +18,7 @@ class PropertyRecord extends Model
     protected static function booted(): void
     {
         static::updating(function (self $record): void {
-            if ($record->isDirty(['available_for_use_date', 'useful_life_months', 'residual_value', 'acquisition_cost', 'acquisition_date', 'classification', 'fund_id', 'item_id'])
+            if ($record->isDirty(['available_for_use_date', 'depreciation_activated_by_user_id', 'useful_life_months', 'residual_value', 'acquisition_cost', 'acquisition_date', 'classification', 'fund_id', 'item_id'])
                 && ($record->getRawOriginal('available_for_use_date') !== null
                     || self::withTrashed()->whereKey($record->getKey())->whereNotNull('available_for_use_date')->exists())) {
                 throw new LogicException('Activated depreciation estimates cannot be changed without a reviewed adjustment.');
@@ -29,7 +29,7 @@ class PropertyRecord extends Model
         });
     }
 
-    protected $fillable = ['item_id', 'fund_id', 'iar_item_id', 'property_number', 'classification', 'acquisition_date', 'available_for_use_date', 'acquisition_cost', 'useful_life_months', 'residual_value', 'status'];
+    protected $fillable = ['item_id', 'fund_id', 'iar_item_id', 'property_number', 'classification', 'acquisition_date', 'available_for_use_date', 'depreciation_activated_by_user_id', 'acquisition_cost', 'useful_life_months', 'residual_value', 'status'];
 
     protected function casts(): array
     {

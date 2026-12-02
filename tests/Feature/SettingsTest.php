@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Setting;
+use App\Models\Employee;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -66,5 +67,24 @@ class SettingsTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole('Supply Officer');
         $this->actingAs($user)->put(route('settings.update'), $this->settings())->assertForbidden();
+    }
+
+    public function test_scheduler_actor_must_be_an_eligible_supply_office_user(): void
+    {
+        $this->actingAs($this->admin());
+        foreach (['Admin', 'Supply Officer', 'Property Custodian', 'Accounting Staff', 'Auditor', 'Approving Authority'] as $role) {
+            $user = User::factory()->create();
+            $user->assignRole($role);
+            Employee::factory()->create(['user_id' => $user->id]);
+            $payload = $this->settings();
+            $payload['depreciation_actor_user_id'] = $user->id;
+            $response = $this->put(route('settings.update'), $payload);
+            if (in_array($role, ['Admin', 'Supply Officer', 'Property Custodian'], true)) {
+                $response->assertSessionHasNoErrors();
+                $this->assertDatabaseHas('settings', ['key' => 'depreciation_actor_user_id', 'value' => (string) $user->id]);
+            } else {
+                $response->assertSessionHasErrors('depreciation_actor_user_id');
+            }
+        }
     }
 }

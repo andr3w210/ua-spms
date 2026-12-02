@@ -65,7 +65,7 @@ class MasterDataTest extends TestCase
     public function test_auditor_and_other_readers_cannot_change_master_data(): void
     {
         $campus = Campus::factory()->create();
-        foreach (['Auditor', 'Accounting Staff', 'Requesting Officer', 'Approving Authority'] as $role) {
+        foreach (['Auditor', 'Requesting Officer', 'Approving Authority'] as $role) {
             $this->actingAs($this->userWithRole($role));
             $this->get(route('master-data.index', ['type' => 'campuses']))->assertOk()->assertDontSee('Add record');
             $this->post(route('master-data.store', ['type' => 'campuses']), ['name' => 'Not allowed'])->assertForbidden();
@@ -73,8 +73,29 @@ class MasterDataTest extends TestCase
             $this->delete(route('master-data.destroy', ['type' => 'campuses', 'record' => $campus->id]))->assertForbidden();
             $this->get(route('settings.edit'))->assertForbidden();
         }
+
         $this->assertDatabaseMissing('campuses', ['name' => 'Not allowed']);
         $this->assertDatabaseHas('campuses', ['id' => $campus->id, 'name' => $campus->name, 'deleted_at' => null]);
+    }
+
+    public function test_disabled_accounting_accounts_are_hidden_without_destroying_existing_employee_links(): void
+    {
+        $admin = $this->userWithRole('Admin');
+        $accountant = $this->userWithRole('Accounting Staff');
+        $employee = Employee::factory()->create(['user_id' => $accountant->id]);
+        $data = ['office_id' => $employee->office_id, 'employee_number' => $employee->employee_number,
+            'name' => 'Updated employee'];
+        $this->actingAs($admin)->get(route('master-data.create', ['type' => 'employees']))
+            ->assertOk()->assertDontSee($accountant->email);
+        $this->put(route('master-data.update', ['type' => 'employees', 'record' => $employee->id]), $data)
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame($accountant->id, $employee->fresh()->user_id);
+        $unlinked = $this->userWithRole('Accounting Staff');
+        $data['employee_number'] = 'NEW-ACCOUNTING';
+        $data['user_id'] = $unlinked->id;
+        $this->post(route('master-data.store', ['type' => 'employees']), $data)->assertSessionHasErrors('user_id');
+        config(['spms.accounting_enabled' => true]);
+        $this->get(route('master-data.create', ['type' => 'employees']))->assertSee($unlinked->email);
     }
 
     public function test_property_custodian_can_edit_but_unassigned_users_cannot_view(): void

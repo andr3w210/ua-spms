@@ -3,12 +3,13 @@
 namespace App\Policies;
 
 use App\Models\User;
+use App\Support\Roles;
 
 class SupplyDocumentPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole(['Admin', 'Supply Officer', 'Property Custodian', 'Accounting Staff', 'Requesting Officer', 'Department Head/Requesting Officer', 'Auditor', 'Approving Authority']);
+        return $user->hasAnyRole(Roles::viewRoles());
     }
 
     public function view(User $user): bool
@@ -18,7 +19,7 @@ class SupplyDocumentPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasAnyRole(['Admin', 'Supply Officer', 'Property Custodian']);
+        return $user->hasAnyRole(Roles::supplyOfficeRoles());
     }
 
     public function update(User $user): bool

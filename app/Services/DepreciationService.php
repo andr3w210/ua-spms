@@ -10,6 +10,7 @@ use App\Models\Fund;
 use App\Models\PropertyRecord;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Roles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -28,7 +29,7 @@ class DepreciationService
         Validator::make(['available_for_use_date' => $availableDate], [
             'available_for_use_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
         ])->validate();
-        app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($property, $availableDate): void {
+        app(CauserResolver::class)->withCauser($user, fn () => DB::transaction(function () use ($property, $availableDate, $user): void {
             $record = PropertyRecord::whereKey($property->id)->lockForUpdate()->firstOrFail();
             if ($record->classification !== 'ppe' || ! in_array($record->status, ['available', 'issued', 'missing'], true)
                 || $record->available_for_use_date !== null || $availableDate < $record->acquisition_date->format('Y-m-d')
@@ -47,6 +48,7 @@ class DepreciationService
             $residual = bcadd(bcdiv(bcmul((string) $record->acquisition_cost, $percent, 4), '100', 3), '0.005', 2);
             $record->update([
                 'available_for_use_date' => $availableDate,
+                'depreciation_activated_by_user_id' => $user->id,
                 'useful_life_months' => $category->useful_life_months,
                 'residual_value' => $residual,
             ]);
@@ -194,6 +196,15 @@ class DepreciationService
             Fund::whereKey($record->fund_id)->lockForUpdate()->firstOrFail();
             $entry = DepreciationEntry::whereKey($original->id)->lockForUpdate()->firstOrFail();
             $document = Document::whereKey($entry->document_id)->lockForUpdate()->firstOrFail();
+            $anotherEligible = User::role(Roles::manageDepreciationRoles())->whereHas('employee')
+                ->whereKeyNot($user->id)->exists();
+            if ($anotherEligible && $record->depreciation_activated_by_user_id === null) {
+                throw ValidationException::withMessages(['entry' => 'The activation user is unknown; reconcile its audit history before reversal.']);
+            }
+            if ($anotherEligible && ((int) $document->created_by === (int) $user->id
+                || (int) $record->depreciation_activated_by_user_id === (int) $user->id)) {
+                throw ValidationException::withMessages(['entry' => 'A different eligible user must reverse an entry posted or activated by you.']);
+            }
             if ($document->type !== 'DEP' || $document->status !== 'posted' || $entry->reversal()->exists()
                 || $document->reversals()->exists() || $data['document_date'] < $document->document_date->format('Y-m-d')
                 || in_array($record->status, ['disposed', 'lost', 'reversed'], true)

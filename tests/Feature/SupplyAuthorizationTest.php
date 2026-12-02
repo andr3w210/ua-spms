@@ -8,6 +8,8 @@ use App\Models\Fund;
 use App\Models\Iar;
 use App\Models\Item;
 use App\Models\Office;
+use App\Models\PropertyRecord;
+use App\Models\PurchaseOrder;
 use App\Models\Ris;
 use App\Models\User;
 use App\Services\RisService;
@@ -17,6 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class SupplyAuthorizationTest extends TestCase
@@ -52,16 +55,42 @@ class SupplyAuthorizationTest extends TestCase
             $user->assignRole($role);
             Employee::factory()->create(['user_id' => $user->id, 'office_id' => $ris->document->office_id]);
             $gate = Gate::forUser($user);
-            $this->assertTrue($gate->allows('view', $iar), $role);
-            $this->assertTrue($gate->allows('view', $ris), $role);
+            $this->assertSame($role !== 'Accounting Staff', $gate->allows('view', $iar), $role);
+            $this->assertSame($role !== 'Accounting Staff', $gate->allows('view', $ris), $role);
             foreach (['create', 'submit', 'accept', 'post', 'reverse'] as $ability) {
                 $this->assertSame($iarCreate, $gate->allows($ability, $ability === 'create' ? Iar::class : $iar), "$role IAR $ability");
             }
+
             $this->assertSame($risCreate, $gate->allows('create', Ris::class), "$role RIS create");
             $this->assertSame($submit, $gate->allows('submit', $ris), "$role RIS submit");
             $this->assertSame($approve, $gate->allows('approve', $ris), "$role RIS approve");
             $this->assertSame($issue, $gate->allows('issue', $ris), "$role RIS issue");
             $this->assertSame($reverse, $gate->allows('reverse', $ris), "$role RIS reverse");
+        }
+    }
+
+    public function test_accounting_flag_only_grants_read_access_even_with_stored_permissions(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('Accounting Staff');
+        foreach (['viewAny', 'create', 'approve', 'issue', 'post', 'manageDepreciation'] as $ability) {
+            $user->givePermissionTo(Permission::findOrCreate($ability));
+        }
+        $gate = Gate::forUser($user);
+        $ris = Ris::factory()->create();
+        foreach ([false, true] as $enabled) {
+            config(['spms.accounting_enabled' => $enabled]);
+            $this->assertSame($enabled, $gate->allows('viewAny', Iar::class));
+            $this->assertSame($enabled, $gate->allows('viewAny', PurchaseOrder::class));
+            $this->assertSame($enabled, $gate->allows('viewAny', PropertyRecord::class));
+            $this->assertFalse($gate->allows('create', Iar::class));
+            $this->assertFalse($gate->allows('post', Iar::factory()->create()));
+            $this->assertFalse($gate->allows('approve', $ris));
+            $this->assertFalse($gate->allows('issue', $ris));
+            $this->assertFalse($gate->allows('manageDepreciation', PropertyRecord::class));
+            $this->actingAs($user)->get(route('dashboard'))->assertStatus($enabled ? 200 : 403);
+            $this->get(route('ppe.index'))->assertStatus($enabled ? 200 : 403);
+            $this->post(route('ris.store'), [])->assertForbidden();
         }
     }
 

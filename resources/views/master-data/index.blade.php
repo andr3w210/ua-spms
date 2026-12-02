@@ -21,7 +21,7 @@
                 <thead class="bg-gray-50">
                     <tr>
                         @foreach ($definition['fields'] as $field)
-                            @continue(! empty($field['admin_only']) && ! auth()->user()->hasRole('Admin'))
+                            @continue(! empty($field['admin_only']) && ! auth()->user()->hasRole(\App\Support\Roles::ADMIN))
                             <th class="px-4 py-3">{{ $field['label'] }}</th>
                         @endforeach
                         @can('create', $definition['model']) <th class="px-4 py-3">Actions</th> @endcan
@@ -31,7 +31,7 @@
                     @forelse ($records as $record)
                         <tr>
                             @foreach ($definition['fields'] as $name => $field)
-                                @continue(! empty($field['admin_only']) && ! auth()->user()->hasRole('Admin'))
+                                @continue(! empty($field['admin_only']) && ! auth()->user()->hasRole(\App\Support\Roles::ADMIN))
                                 @php($current = $record->$name instanceof \BackedEnum ? $record->$name->value : $record->$name)
                                 <td class="px-4 py-3">
                                     @if (isset($options[$name]) && $current !== null)

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SettingsUpdateRequest;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Roles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -31,7 +32,7 @@ class SettingsController extends Controller
             'fields' => self::FIELDS,
             'settings' => $settings,
             'depreciationActor' => Setting::where('key', 'depreciation_actor_user_id')->value('value'),
-            'depreciationActors' => User::role(['Admin', 'Accounting Staff'])->whereHas('employee')->orderBy('name')->get(),
+            'depreciationActors' => User::role(Roles::settingsActorRoles())->whereHas('employee')->orderBy('name')->get(),
         ]);
     }
 

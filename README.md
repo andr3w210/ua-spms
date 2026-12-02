@@ -32,6 +32,15 @@ This is a foundation, not a production-ready or COA-certified system. Disposal
 and other later-stage module entries remain placeholders. Public registration is disabled;
 an administrator-facing account-creation screen has not yet been implemented.
 
+The current operational roles serve the Supply Office. The Accounting Staff
+role and its existing assignments are retained but dormant by default; the
+Accounting Office remains available as a requesting office. Set
+`SPMS_ACCOUNTING_ENABLED=true` and refresh the Laravel configuration cache to
+enable Accounting's read-only access. Any future Accounting write permissions
+must be explicitly defined in `App\Support\Roles` and the relevant policies.
+Spatie's automatic permission-to-Gate hook is disabled so stored permissions
+cannot bypass these role-based policies; role and permission history is retained.
+
 Campuses, offices, employees, suppliers, funds, UACS accounts, units and
 categories can be managed from the sidebar. Admin, Supply Officer and Property
 Custodian can create, edit and archive master data; other named roles can view
@@ -154,13 +163,13 @@ and they do not post accounting journal entries.
 Back up and review the database before applying the Stage 6 migrations; do not
 run migrations against a shared database without authorization. Set a positive
 useful life in months for each applicable property category. An Admin or
-Accounting Staff member records the actual available-for-use date on each PPE
+Supply Officer or Property Custodian records the actual available-for-use date on each PPE
 card. Activation snapshots that category's life and the configured residual
 percentage (default 5%) for the asset; later settings changes do not change
 activated estimates. Estimate changes require a reviewed adjustment workflow,
 which is not yet implemented. Assets not activated are reported but not posted.
 
-In Settings, an Admin selects the scheduler actor: an Admin or Accounting Staff
+In Settings, an Admin selects the scheduler actor: an Admin, Supply Officer or Property Custodian
 user linked to an active employee. Configure the Laravel scheduler to invoke
 `php artisan schedule:run` every minute on the host. Depreciation is scheduled
 on the first day of each month at 01:00 Asia/Manila for the previous completed
@@ -173,7 +182,7 @@ Historical custody and document metadata must be verifiable, or the transaction
 fails for review. A failed asset rolls back the run, except that blocked reversed
 periods are reported while unrelated successful postings are retained.
 
-Admin or Accounting Staff may reverse entries from the PPE card with a reason,
+Admin, Supply Officer or Property Custodian may reverse entries from the PPE card with a reason,
 starting with the latest period. Reversed periods are not automatically reposted:
 the command reports them and returns failure. After review, an authorized
 operator with restricted host access may explicitly run
@@ -185,6 +194,10 @@ reversals; estimates are not journal entries. Existing legacy entries or
 inconsistent histories require reconciliation rather than automatic repair.
 Accounting treatment, dates, useful lives and residual values must be confirmed
 against current COA guidance and university policy before operational use.
+When another eligible user with an active employee record exists, the reversing
+user must differ from both the original poster and the activation user. Legacy
+activation records without identifiable audit history require reconciliation
+before reversal.
 
 ### PO spreadsheet convention
 

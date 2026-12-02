@@ -3,6 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Support\MasterData;
+use App\Support\Roles;
+use App\Models\Employee;
+use App\Models\User;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -46,8 +50,18 @@ class MasterDataRequest extends FormRequest
             ],
             'employees' => [
                 'office_id' => ['required', 'integer', $active('offices')],
-                'user_id' => $this->user()->hasRole('Admin')
-                    ? ['nullable', 'integer', Rule::exists('users', 'id'), Rule::unique('employees', 'user_id')->ignore($id)]
+                'user_id' => $this->user()->hasRole(Roles::ADMIN)
+                    ? ['nullable', 'integer', Rule::exists('users', 'id'), Rule::unique('employees', 'user_id')->ignore($id),
+                        function (string $attribute, mixed $value, Closure $fail) use ($id): void {
+                            if (config('spms.accounting_enabled', false) || ! is_scalar($value) || ! ctype_digit((string) $value)) {
+                                return;
+                            }
+                            $user = User::find((int) $value);
+                            $existing = $id === null ? null : Employee::whereKey($id)->value('user_id');
+                            if ($user && $user->hasRole(Roles::ACCOUNTING) && (int) $existing !== (int) $user->id) {
+                                $fail('This account is unavailable while Accounting is disabled.');
+                            }
+                        }]
                     : ['prohibited'],
                 'employee_number' => [...$required, Rule::unique('employees', 'employee_number')->ignore($id)],
                 'name' => $required,

@@ -6,6 +6,7 @@ use App\Http\Requests\MasterDataRequest;
 use App\Models\Office;
 use App\Models\User;
 use App\Support\MasterData;
+use App\Support\Roles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -101,7 +102,7 @@ class MasterDataController extends Controller
     {
         $options = [];
         foreach ($definition['fields'] as $name => $field) {
-            if (! empty($field['admin_only']) && ! auth()->user()->hasRole('Admin')) {
+            if (! empty($field['admin_only']) && ! auth()->user()->hasRole(Roles::ADMIN)) {
                 continue;
             }
             if (isset($field['options'])) {
@@ -109,7 +110,9 @@ class MasterDataController extends Controller
                 $options[$name] = match ($model) {
                     Office::class => Office::with('campus')->orderBy('name')->get()
                         ->mapWithKeys(fn (Office $office) => [$office->id => $office->name.' - '.$office->campus->name]),
-                    User::class => User::orderBy('name')->get()
+                    User::class => User::when(! config('spms.accounting_enabled', false),
+                        fn ($query) => $query->whereDoesntHave('roles', fn ($query) => $query->where('name', Roles::ACCOUNTING)->where('guard_name', 'web')))
+                        ->orderBy('name')->get()
                         ->mapWithKeys(fn (User $user) => [$user->id => $user->name.' ('.$user->email.')']),
                     default => $model::query()->orderBy('name')->pluck('name', 'id'),
                 };
