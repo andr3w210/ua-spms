@@ -4,6 +4,7 @@
         @if (session('status'))<p class="rounded bg-green-100 p-3">{{ session('status') }}</p>@endif
         @if ($errors->any())<div class="rounded bg-red-100 p-4" role="alert"><ul class="list-inside list-disc">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         <div class="rounded bg-white p-4 shadow">
+            <a href="{{ route('iars.pdf', $iar) }}" class="rounded bg-indigo-700 px-3 py-2 text-white">Print PDF</a>
             <x-supply-document-metadata :document="$iar->document" />
             <p>PO: {{ $iar->purchaseOrder?->po_number ?? 'Legacy' }}</p>
             <p>Date: {{ $iar->document->document_date->format('Y-m-d') }}</p>

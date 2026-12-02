@@ -81,9 +81,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/iars/{iar}/reconcile-semi', [SemiExpendableController::class, 'reconcile'])->name('iars.reconcile-semi');
     Route::post('/iars/{iar}/reconcile-ppe', [SemiExpendableController::class, 'reconcilePpe'])->name('iars.reconcile-ppe');
     Route::resource('iars', IarController::class)->only(['index', 'create', 'store', 'show']);
+    Route::get('/iars/{iar}/pdf', [IarController::class, 'pdf'])->name('iars.pdf');
     Route::post('/iars/{iar}/advance', [IarController::class, 'advance'])->name('iars.advance');
     Route::post('/iars/{iar}/reverse', [IarController::class, 'reverse'])->name('iars.reverse');
     Route::resource('ris', RisController::class)->only(['index', 'create', 'store', 'show'])->parameters(['ris' => 'ris']);
+    Route::get('/ris/{ris}/pdf', [RisController::class, 'pdf'])->name('ris.pdf');
     Route::post('/ris/{ris}/advance', [RisController::class, 'advance'])->name('ris.advance');
     Route::post('/ris/{ris}/issue', [RisController::class, 'issue'])->name('ris.issue');
     Route::post('/ris/{ris}/reverse', [RisController::class, 'reverse'])->name('ris.reverse');

@@ -13,9 +13,18 @@ class RisPolicy
         return (new SupplyDocumentPolicy)->viewAny($user);
     }
 
-    public function view(User $user): bool
+    public function view(User $user, Ris $ris): bool
     {
-        return $this->viewAny($user);
+        if (! $this->viewAny($user)) {
+            return false;
+        }
+
+        if ($user->hasAnyRole(Roles::requesterRoles())) {
+            return $user->employee !== null
+                && (int) $user->employee->office_id === (int) $ris->document->office_id;
+        }
+
+        return true;
     }
 
     public function create(User $user): bool

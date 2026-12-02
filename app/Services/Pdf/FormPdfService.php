@@ -4,6 +4,8 @@ namespace App\Services\Pdf;
 
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
+use Illuminate\Database\Eloquent\Model;
+use App\Models\User;
 
 class FormPdfService
 {
@@ -11,11 +13,28 @@ class FormPdfService
         string $view,
         array $data,
         string $filename,
+        string $formCode,
+        Model $subject,
+        User $actor,
+        array $filters = [],
         string $paper = 'A4',
         string $orientation = 'portrait',
     ): Response {
-        return Pdf::loadView($view, $data)
+        $response = Pdf::loadHTML($this->renderHtml($view, $data))
             ->setPaper($paper, $orientation)
             ->download($filename);
+
+        activity()
+            ->causedBy($actor)
+            ->performedOn($subject)
+            ->withProperties(['form_code' => $formCode, 'format' => 'pdf', 'filters' => $filters])
+            ->log('Generated PDF form');
+
+        return $response;
+    }
+
+    public function renderHtml(string $view, array $data): string
+    {
+        return view($view, $data)->render();
     }
 }

@@ -10,7 +10,9 @@ use App\Models\Office;
 use App\Models\PurchaseOrder;
 use App\Services\DocumentReversalService;
 use App\Services\IarService;
+use App\Services\Pdf\SupplyDocumentPdfService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -53,6 +55,13 @@ class IarController extends Controller
         $iar->load(['document.signatories', 'document.reversals', 'purchaseOrder', 'items.item', 'items.purchaseOrderItem']);
 
         return view('iars.show', ['iar' => $iar, 'employees' => Employee::orderBy('name')->get()]);
+    }
+
+    public function pdf(Iar $iar, SupplyDocumentPdfService $service): Response
+    {
+        Gate::authorize('view', $iar);
+
+        return $service->iar($iar, request()->user());
     }
 
     public function advance(Request $request, Iar $iar, IarService $service): RedirectResponse

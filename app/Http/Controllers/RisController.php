@@ -10,8 +10,10 @@ use App\Models\Office;
 use App\Models\Ris;
 use App\Services\DocumentReversalService;
 use App\Services\RisService;
+use App\Services\Pdf\SupplyDocumentPdfService;
 use App\Support\Roles;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -56,6 +58,13 @@ class RisController extends Controller
         $ris->load(['document.signatories', 'document.reversals', 'items.item.unit']);
 
         return view('ris.show', ['ris' => $ris, 'employees' => Employee::orderBy('name')->get()]);
+    }
+
+    public function pdf(Ris $ris, SupplyDocumentPdfService $service): Response
+    {
+        Gate::authorize('view', $ris);
+
+        return $service->ris($ris, request()->user());
     }
 
     public function advance(Request $request, Ris $ris, RisService $service): RedirectResponse
