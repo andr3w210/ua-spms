@@ -212,11 +212,17 @@ class PpeDepreciationTest extends TestCase
         ])->assertSessionHasErrors('useful_life_months');
         $record = $this->asset();
         $stale = PropertyRecord::findOrFail($record->id);
-        foreach (['Auditor', 'Accounting Staff', 'Approving Authority', 'Requesting Officer'] as $role) {
+        foreach (['Auditor', 'Approving Authority', 'Requesting Officer'] as $role) {
             $this->actingAs($this->actor($role))->post(route('ppe.depreciation.activate', $record), [
                 'available_for_use_date' => '2025-01-15',
             ])->assertForbidden();
         }
+        config(['spms.accounting_enabled' => true]);
+        $accountant = $this->actor('Accounting Staff');
+        $accountingRecord = $this->asset();
+        $this->actingAs($accountant)->post(route('ppe.depreciation.activate', $accountingRecord), [
+            'available_for_use_date' => '2025-01-15',
+        ])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->actingAs($admin)->post(route('ppe.depreciation.activate', $record), [
             'available_for_use_date' => '2024-12-31',
@@ -241,7 +247,8 @@ class PpeDepreciationTest extends TestCase
         $service->activate($record, '2025-01-15', $poster);
         $service->postThrough(CarbonImmutable::parse('2025-01-01'), $poster);
         $entry = $record->depreciationEntries()->sole();
-        $reviewer = $this->actor('Property Custodian');
+        config(['spms.accounting_enabled' => true]);
+        $reviewer = $this->actor('Accounting Staff');
         try {
             $service->reverse($entry, '2025-02-01', 'Correction', $poster);
             $this->fail('The posting and activating user cannot reverse while another eligible user exists.');
@@ -258,7 +265,8 @@ class PpeDepreciationTest extends TestCase
             $user = $this->actor($role);
             foreach ([false, true] as $enabled) {
                 config(['spms.accounting_enabled' => $enabled]);
-                $this->assertSame(in_array($role, ['Admin', 'Supply Officer', 'Property Custodian'], true),
+                $this->assertSame(in_array($role, ['Admin', 'Supply Officer', 'Property Custodian'], true)
+                    || ($role === 'Accounting Staff' && $enabled),
                     \Gate::forUser($user)->allows('manageDepreciation', PropertyRecord::class), $role);
             }
         }

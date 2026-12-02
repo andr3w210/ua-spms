@@ -12,7 +12,7 @@ class DisposalItem extends Model
 {
     use HasFactory, ProtectsDocumentRecords, RecordsActivity;
 
-    protected $fillable = ['disposal_id', 'property_record_id', 'condition', 'remarks', 'appraised_value', 'property_assignment_id', 'status_before'];
+    protected $fillable = ['disposal_id', 'property_record_id', 'condition', 'remarks', 'appraised_value', 'property_assignment_id', 'status_before', 'carrying_amount'];
 
     protected function documentIdForGuard(bool $original): ?int
     {
@@ -23,7 +23,7 @@ class DisposalItem extends Model
 
     protected function casts(): array
     {
-        return ['appraised_value' => 'decimal:2'];
+        return ['appraised_value' => 'decimal:2', 'carrying_amount' => 'decimal:2'];
     }
 
     public function disposal(): BelongsTo

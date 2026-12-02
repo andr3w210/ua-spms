@@ -32,14 +32,16 @@ This is a foundation, not a production-ready or COA-certified system. Disposal
 and other later-stage module entries remain placeholders. Public registration is disabled;
 an administrator-facing account-creation screen has not yet been implemented.
 
-The current operational roles serve the Supply Office. The Accounting Staff
-role and its existing assignments are retained but dormant by default; the
-Accounting Office remains available as a requesting office. Set
-`SPMS_ACCOUNTING_ENABLED=true` and refresh the Laravel configuration cache to
-enable Accounting's read-only access. Any future Accounting write permissions
-must be explicitly defined in `App\Support\Roles` and the relevant policies.
-Spatie's automatic permission-to-Gate hook is disabled so stored permissions
-cannot bypass these role-based policies; role and permission history is retained.
+The Accounting Staff role is active when `SPMS_ACCOUNTING_ENABLED=true` (the
+provided `.env.example` enables it). When enabled, Accounting Staff can view
+records and reports and can activate PPE depreciation, reverse depreciation
+entries, and serve as the configured depreciation scheduler actor. They remain
+read-only for IAR, RIS issuance, physical counts, PO entry/import, and loss or
+disposal workflows; they cannot approve or issue documents. When disabled,
+Accounting Staff is hidden from account pickers and has no application access.
+Refresh Laravel's configuration cache after changing the flag. Spatie's
+automatic permission-to-Gate hook is disabled so stored permissions cannot
+bypass role-based policies; role and permission history is retained.
 
 Campuses, offices, employees, suppliers, funds, UACS accounts, units and
 categories can be managed from the sidebar. Admin, Supply Officer and Property

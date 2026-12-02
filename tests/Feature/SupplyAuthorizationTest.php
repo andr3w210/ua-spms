@@ -69,7 +69,7 @@ class SupplyAuthorizationTest extends TestCase
         }
     }
 
-    public function test_accounting_flag_only_grants_read_access_even_with_stored_permissions(): void
+    public function test_accounting_flag_enables_read_and_depreciation_without_supply_writes(): void
     {
         $user = User::factory()->create();
         $user->assignRole('Accounting Staff');
@@ -87,9 +87,20 @@ class SupplyAuthorizationTest extends TestCase
             $this->assertFalse($gate->allows('post', Iar::factory()->create()));
             $this->assertFalse($gate->allows('approve', $ris));
             $this->assertFalse($gate->allows('issue', $ris));
-            $this->assertFalse($gate->allows('manageDepreciation', PropertyRecord::class));
+            $this->assertSame($enabled, $gate->allows('manageDepreciation', PropertyRecord::class));
+            $this->assertFalse($gate->allows('create', PurchaseOrder::class), 'Accounting cannot import POs.');
+            $this->assertFalse($gate->allows('create', Iar::class), 'Accounting cannot create IARs.');
+            $this->assertFalse($gate->allows('create', Ris::class), 'Accounting cannot create or issue RIS.');
+            $this->assertFalse($gate->allows('approve', $ris), 'Accounting cannot approve RIS.');
+            $this->assertFalse($gate->allows('issue', $ris), 'Accounting cannot issue RIS.');
+            $this->assertFalse($gate->allows('create', \App\Models\Disposal::class), 'Accounting cannot create disposal documents.');
+            $this->assertFalse($gate->allows('approve', \App\Models\Disposal::class), 'Accounting cannot approve disposal documents.');
             $this->actingAs($user)->get(route('dashboard'))->assertStatus($enabled ? 200 : 403);
             $this->get(route('ppe.index'))->assertStatus($enabled ? 200 : 403);
+            if ($enabled) {
+                $this->get(route('ppe.depreciation.schedule'))->assertOk();
+                $this->assertStringContainsString('Property, plant and equipment', view('layouts.sidebar')->render());
+            }
             $this->post(route('ris.store'), [])->assertForbidden();
         }
     }

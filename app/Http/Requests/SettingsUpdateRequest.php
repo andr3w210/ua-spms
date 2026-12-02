@@ -32,7 +32,7 @@ class SettingsUpdateRequest extends FormRequest
             'depreciation_actor_user_id' => ['nullable', 'integer', function (string $attribute, mixed $value, Closure $fail): void {
                 $user = User::find($value);
                 if (! $user || ! $user->hasAnyRole(Roles::settingsActorRoles()) || ! $user->employee) {
-                    $fail('Select an Admin, Supply Officer or Property Custodian linked to an active employee.');
+                    $fail('Select an eligible depreciation actor linked to an active employee.');
                 }
             }],
             'semi_property_number_format' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/', $format, 'different:ppe_property_number_format'],

@@ -54,8 +54,12 @@ class Roles
 
     public static function manageDepreciationRoles(): array
     {
-        // Future Accounting write permissions must be explicitly defined here.
-        return self::supplyOfficeRoles();
+        $roles = self::supplyOfficeRoles();
+        if (config('spms.accounting_enabled', false)) {
+            $roles[] = self::ACCOUNTING;
+        }
+
+        return $roles;
     }
 
     public static function settingsActorRoles(): array

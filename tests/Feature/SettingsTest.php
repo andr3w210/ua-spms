@@ -78,13 +78,36 @@ class SettingsTest extends TestCase
             Employee::factory()->create(['user_id' => $user->id]);
             $payload = $this->settings();
             $payload['depreciation_actor_user_id'] = $user->id;
+            config(['spms.accounting_enabled' => false]);
+            $disabledResponse = $this->put(route('settings.update'), $payload);
+            $allowedSupplyRole = in_array($role, ['Admin', 'Supply Officer', 'Property Custodian'], true);
+            if ($allowedSupplyRole) {
+                $disabledResponse->assertSessionHasNoErrors();
+            } else {
+                $disabledResponse->assertSessionHasErrors('depreciation_actor_user_id');
+            }
+            config(['spms.accounting_enabled' => true]);
             $response = $this->put(route('settings.update'), $payload);
-            if (in_array($role, ['Admin', 'Supply Officer', 'Property Custodian'], true)) {
+            if ($allowedSupplyRole || $role === 'Accounting Staff') {
                 $response->assertSessionHasNoErrors();
                 $this->assertDatabaseHas('settings', ['key' => 'depreciation_actor_user_id', 'value' => (string) $user->id]);
             } else {
                 $response->assertSessionHasErrors('depreciation_actor_user_id');
             }
         }
+    }
+
+    public function test_accounting_scheduler_actor_picker_is_flagged(): void
+    {
+        $accountingUser = User::factory()->create(['name' => 'Accounting User', 'email' => 'accounting@example.test']);
+        $accountingUser->assignRole('Accounting Staff');
+        Employee::factory()->create(['user_id' => $accountingUser->id]);
+        $this->actingAs($this->admin());
+
+        config(['spms.accounting_enabled' => false]);
+        $this->get(route('settings.edit'))->assertOk()->assertDontSee('Accounting User');
+
+        config(['spms.accounting_enabled' => true]);
+        $this->get(route('settings.edit'))->assertOk()->assertSee('Accounting User');
     }
 }

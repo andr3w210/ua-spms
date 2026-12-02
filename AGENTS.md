@@ -17,10 +17,10 @@ Semi-Expendable, or PPE -> issue (RIS / ICS / PAR) -> transfer, return, loss, di
 - Done: Stage 1 scaffold/schema, 2 master data + settings, 3 PO import, 4 IAR/RIS/stock/Stock Card/
   SLC/RSMI/RPCI, 5 semi-expendable (ICS, registry, counts), 6 PPE (PAR, RRPPE, PTR, PPELC,
   RPCPPE, straight-line depreciation with monthly `ppe:depreciate`).
-- Role cleanup: Accounting is OUT of scope for now but planned later. It must be DORMANT behind
-  `SPMS_ACCOUNTING_ENABLED` (default false) with role groups centralized in App\Support\Roles.
-  Do not delete the "Accounting Staff" role or the "Accounting Office" office.
-  Check `git log` to confirm this was applied; if not, do it first.
+- Accounting Staff is active when `SPMS_ACCOUNTING_ENABLED=true` (default in `.env.example`).
+  Keep role groups centralized in App\Support\Roles. Accounting can read records and reports
+  and manage PPE depreciation, but remains read-only for supplies, PO import, counts, and disposal.
+  Preserve the "Accounting Staff" role and "Accounting Office" office.
 - Next: Stage 7 (RLSDDP, IIRUP, WMR, disposal workflow), Stage 8 (PDF/Excel exports matching COA
   forms, QR labels, PO register, traceability, dashboard), Stage 9 (test review, backup command,
   security hardening, deployment guide).
@@ -42,7 +42,8 @@ Semi-Expendable, or PPE -> issue (RIS / ICS / PAR) -> transfer, return, loss, di
 ## Roles
 Admin, Supply Officer, Property Custodian, Approving Authority, Requesting Officer
 (own office only), Department Head/Requesting Officer, Auditor (read-only).
-Accounting Staff: dormant, read-only if enabled, no write/approve/depreciation rights.
+Accounting Staff: conditional read access and depreciation management when enabled; no supply,
+PO import, count, or disposal writes and no approval or issue rights.
 
 ## COA rules to keep enforcing
 Fund Cluster, Entity Name, Responsibility Center Code on every document; stock never negative;
