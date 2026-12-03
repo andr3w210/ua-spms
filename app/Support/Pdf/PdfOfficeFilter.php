@@ -4,7 +4,7 @@ namespace App\Support\Pdf;
 
 use App\Models\User;
 use App\Support\Roles;
-use Illuminate\Authorization\Access\AuthorizationException;
+use Illuminate\Auth\Access\AuthorizationException;
 
 class PdfOfficeFilter
 {

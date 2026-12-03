@@ -2,6 +2,7 @@
     <x-slot name="header"><h2 class="text-xl font-semibold">Property card: {{ $record->property_number }}</h2></x-slot>
     <div class="mx-auto max-w-7xl space-y-4 p-6">
         <div class="rounded bg-white p-4 shadow">
+            <a class="inline-block rounded bg-gray-700 px-3 py-2 text-white" href="{{ route('property-labels.pdf', ['record_id' => $record->id]) }}">Print QR Label</a>
             <p>{{ $record->item->name }} | {{ $record->classification }} | {{ $record->status }}</p>
             <p>Fund: {{ $record->fund->name }} ({{ $record->fund->fund_cluster }})</p>
             <p>Acquired: {{ $record->acquisition_date->format('Y-m-d') }} | Cost: {{ $record->acquisition_cost }}</p>

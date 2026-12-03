@@ -14,7 +14,15 @@
             @foreach ($fields as $key => $label)
                 <div>
                     <x-input-label :for="$key" :value="$label" />
-                    <x-text-input :id="$key" :name="$key" class="mt-1 block w-full" :value="old($key, $settings[$key])" required />
+                    @if ($key === 'property_label_size')
+                        <select id="{{ $key }}" name="{{ $key }}" class="mt-1 block w-full rounded border-gray-300" required>
+                            @foreach (['50x25' => '50 × 25 mm', '70x35' => '70 × 35 mm', '100x50' => '100 × 50 mm'] as $size => $label)
+                                <option value="{{ $size }}" @selected(old($key, $settings[$key]) === $size)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    @else
+                        <x-text-input :id="$key" :name="$key" class="mt-1 block w-full" :value="old($key, $settings[$key])" required />
+                    @endif
                     <x-input-error :messages="$errors->get($key)" class="mt-2" />
                 </div>
             @endforeach

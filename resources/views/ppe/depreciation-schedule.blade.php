@@ -6,6 +6,7 @@
             <label>Period <input type="month" name="period" value="{{ $period->format('Y-m') }}" required class="rounded border-gray-300"></label>
             <x-primary-button>Filter</x-primary-button>
         </form>
+        <a class="inline-block rounded bg-green-700 px-3 py-2 text-white" href="{{ route('ppe.depreciation.schedule.excel', ['period' => $period->format('Y-m')]) }}">Export Excel</a>
         <div class="overflow-x-auto rounded bg-white p-4 shadow">
             <p class="mb-3 text-sm">Formula amounts are estimates, not postings. Disposed, lost and reversed assets are not projected. Reversed periods are not automatically reposted.</p>
             <table class="w-full text-left text-sm"><thead><tr><th>Property</th><th>Item</th><th>Formula amount</th><th>Net posted</th><th>Posted documents and reversals</th></tr></thead><tbody>

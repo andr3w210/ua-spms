@@ -20,6 +20,7 @@ class SettingsController extends Controller
         'depreciation_residual_percent' => 'Residual value (%)',
         'semi_property_number_format' => 'Semi-expendable property number format',
         'ppe_property_number_format' => 'PPE property number format',
+        'property_label_size' => 'Property label size (mm, width x height)',
     ];
 
     public function edit(): View

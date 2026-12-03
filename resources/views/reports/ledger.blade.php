@@ -17,6 +17,7 @@
                     'from' => $from,
                     'to' => $to,
                 ]) }}" class="rounded bg-indigo-700 px-3 py-2 text-white">Print PDF</a>
+                <a href="{{ route($showValues ? 'reports.supplies-ledger.excel' : 'reports.stock-card.excel', ['fund_id' => $filters['fund_id'], 'item_id' => $filters['item_id'], 'from' => $from, 'to' => $to]) }}" class="rounded bg-green-700 px-3 py-2 text-white">Export Excel</a>
                 <p>Opening quantity: {{ $ledger['opening_quantity'] }} @if ($showValues) | Opening value: {{ $ledger['opening_value'] }} @endif</p>
                 <table class="mt-4 w-full text-left text-sm">
                     <thead><tr><th>Date</th><th>Document</th><th>Quantity change</th>@if ($showValues)<th>Value change</th>@endif<th>Balance quantity</th>@if ($showValues)<th>Balance value</th>@endif</tr></thead>

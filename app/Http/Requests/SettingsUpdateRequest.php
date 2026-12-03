@@ -37,6 +37,7 @@ class SettingsUpdateRequest extends FormRequest
             }],
             'semi_property_number_format' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/', $format, 'different:ppe_property_number_format'],
             'ppe_property_number_format' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/', $format],
+            'property_label_size' => ['required', 'in:50x25,70x35,100x50'],
         ];
     }
 }

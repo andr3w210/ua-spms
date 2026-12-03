@@ -55,6 +55,7 @@ class DatabaseSeeder extends Seeder
             'depreciation_residual_percent' => '5',
             'semi_property_number_format' => 'SEMI-YEAR-SERIAL',
             'ppe_property_number_format' => 'PPE-YEAR-SERIAL',
+            'property_label_size' => '50x25',
         ] as $key => $value) {
             Setting::firstOrCreate(['key' => $key], ['value' => $value]);
         }

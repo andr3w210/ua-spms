@@ -28,8 +28,7 @@ Existing seeded values are not overwritten on subsequent runs.
 
 ## Status and limitations
 
-This is a foundation, not a production-ready or COA-certified system. Disposal
-and other later-stage module entries remain placeholders. Public registration is disabled;
+This is a foundation, not a production-ready or COA-certified system. Public registration is disabled;
 an administrator-facing account-creation screen has not yet been implemented.
 
 The Accounting Staff role is active when `SPMS_ACCOUNTING_ENABLED=true` (the
@@ -101,8 +100,8 @@ Stock Card, Supplies Ledger Card, RSMI and RPCI screens remain working data
 views. Their Stage 8A-1 Print PDF routes render the COA Appendix 58, 57, 64 and
 66 layouts; IAR and RIS PDFs render Appendices 62 and 63. PDF generation is
 read-only and audited. Fields without corresponding stored data print blank,
-and selected names under signature lines are not electronic signatures. Other
-official forms and exports remain for later Stage 8 work.
+and selected names under signature lines are not electronic signatures. Stage 8B adds audited
+Excel exports and QR labels.
 
 ## Semi-expendable property
 
@@ -274,9 +273,8 @@ protect against users who can drop or alter triggers. Model guards also protect 
 lines and prevent deletion of stock movements and allocations. Eloquent bulk
 queries, quiet operations and direct SQL bypass model events and must not be
 used to change these records. Property records cannot be force-deleted through
-their models, and custody history is append-only. Remaining Stage 8 exports,
-traceability and dashboard work still require implementation and verification
-against applicable COA/GAM requirements.
+their models, and custody history is append-only. Traceability and dashboard work still require
+implementation and verification against applicable COA/GAM requirements.
 
 Activity logging records model state changes with the acting user and before
 and after values, excluding passwords and remember tokens. Workflow services
@@ -293,6 +291,21 @@ characters; never run it against `ua_spms`.
 ## Stage 8A property, loss, and disposal PDFs
 
 Property document show pages print ICS (Appendix 59), PAR (Appendix 71), PTR (Appendix 76), RRSP (Annex A.6), and RRPPE. Property Card (Appendix 69) and PPELC print from an authorized property record; RPCSP, RPCPPE (Appendix 73), and RegSPI print count or registry data. RegSPI uses the same fund, office, and date filters as its on-screen registry. RLSDDP (Appendix 75), IIRUP (Appendix 74), and WMR (Appendix 65) print from their show pages. Requesting Officers can print only records for their own office. Each print uses stored values, writes a PDF activity log row, and leaves business records unchanged. Draft and reversed documents show their status watermark. Set `SPMS_ACCOUNTING_ENABLED=true` in `.env` to enable Accounting Staff read access and depreciation actions.
+
+## Stage 8B exports and QR labels
+
+Export Excel buttons are available beside the PDF actions for Stock Card, Supplies Ledger Card,
+RSMI, RPCI, RegSPI, RPCSP, PPELC, RPCPPE and the depreciation schedule. They use the report data
+and filters shown on screen, include entity, fund cluster, period and export audit details, and
+write an activity log row. Numeric quantities and amounts are numeric spreadsheet cells. Text
+beginning with `=`, `+`, `-` or `@` is escaped to prevent formula injection. Requesting Officers
+are restricted to their own office where reports have an office scope; global stock, issue and
+schedule exports are not available to them.
+
+The authenticated Property QR Labels page prints one label or a filtered batch for PPE and
+semi-expendable records. Each QR points to a protected record page and requires login plus the
+usual view policy. Admin configures label size (50×25, 70×35 or 100×50 mm) in Settings. Printing
+records an activity log entry and does not change property data.
 
 ### Blank fields for Supply Office review
 

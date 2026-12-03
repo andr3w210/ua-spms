@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DepreciationController;
+use App\Http\Controllers\ExcelExportController;
 use App\Http\Controllers\DisposalController;
 use App\Http\Controllers\IarController;
 use App\Http\Controllers\InventoryReportController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\PpeController;
 use App\Http\Controllers\PpeCountController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PropertyPdfController;
+use App\Http\Controllers\PropertyLabelController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\RisController;
 use App\Http\Controllers\SemiExpendableController;
@@ -29,6 +31,8 @@ Route::get('/dashboard', function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/disposal', [DisposalController::class, 'index'])->name('disposal.index');
+    Route::get('/property-labels', [PropertyLabelController::class, 'index'])->name('property-labels.index');
+    Route::get('/property-labels/pdf', [PropertyLabelController::class, 'pdf'])->name('property-labels.pdf');
     Route::get('/disposal/loss/{lossReport}/pdf', [PropertyPdfController::class, 'loss'])->name('disposal.loss.pdf');
     Route::get('/disposal/iirup/{disposal}/pdf', [PropertyPdfController::class, 'iirup'])->name('disposal.iirup.pdf');
     Route::get('/disposal/waste/{document}/pdf', [PropertyPdfController::class, 'wmr'])->name('disposal.waste.pdf');
@@ -55,9 +59,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/disposal/waste/{document}/reverse', [DisposalController::class, 'reverseWaste'])->name('disposal.waste.reverse');
     Route::get('/ppe', [PpeController::class, 'index'])->name('ppe.index');
     Route::get('/ppe/registry', [PpeController::class, 'registry'])->name('ppe.registry');
+    Route::get('/ppe/depreciation/schedule/excel', [ExcelExportController::class, 'depreciationSchedule'])->name('ppe.depreciation.schedule.excel');
+    Route::get('/ppe/{propertyRecord}/ledger.xlsx', [ExcelExportController::class, 'ppelc'])->name('ppe.ledger.excel');
     Route::get('/ppe/{propertyRecord}/card.pdf', [PropertyPdfController::class, 'card'])->name('ppe.card.pdf');
     Route::get('/ppe/{propertyRecord}/ledger.pdf', [PropertyPdfController::class, 'ppelc'])->name('ppe.ledger.pdf');
     Route::get('/ppe/counts/{physicalCount}/pdf', [PropertyPdfController::class, 'count'])->name('ppe.counts.pdf');
+    Route::get('/ppe/counts/{physicalCount}/excel', [ExcelExportController::class, 'propertyCount'])->name('ppe.counts.excel');
     Route::get('/ppe/documents/{document}/pdf', [PropertyPdfController::class, 'ppeDocument'])->name('ppe.documents.pdf');
     Route::get('/ppe/depreciation/schedule', [DepreciationController::class, 'schedule'])->name('ppe.depreciation.schedule');
     Route::post('/ppe/depreciation/{depreciationEntry}/reverse', [DepreciationController::class, 'reverse'])->name('ppe.depreciation.reverse');
@@ -77,12 +84,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/semi-expendable', [SemiExpendableController::class, 'index'])->name('semi-expendable.index');
     Route::get('/semi-expendable/registry', [SemiExpendableController::class, 'registry'])->name('semi-expendable.registry');
     Route::get('/semi-expendable/registry/pdf', [PropertyPdfController::class, 'regspi'])->name('semi-expendable.registry.pdf');
+    Route::get('/semi-expendable/registry/excel', [ExcelExportController::class, 'regspi'])->name('semi-expendable.registry.excel');
     Route::get('/semi-expendable/counts', [SemiExpendableCountController::class, 'index'])->name('semi-expendable.counts.index');
     Route::get('/semi-expendable/counts/create', [SemiExpendableCountController::class, 'create'])->name('semi-expendable.counts.create');
     Route::post('/semi-expendable/counts', [SemiExpendableCountController::class, 'store'])->name('semi-expendable.counts.store');
     Route::post('/semi-expendable/counts/{physicalCount}/reverse', [SemiExpendableCountController::class, 'reverse'])->name('semi-expendable.counts.reverse');
     Route::get('/semi-expendable/counts/{physicalCount}', [SemiExpendableCountController::class, 'show'])->name('semi-expendable.counts.show');
     Route::get('/semi-expendable/counts/{physicalCount}/pdf', [PropertyPdfController::class, 'count'])->name('semi-expendable.counts.pdf');
+    Route::get('/semi-expendable/counts/{physicalCount}/excel', [ExcelExportController::class, 'propertyCount'])->name('semi-expendable.counts.excel');
     Route::get('/semi-expendable/documents/{document}/pdf', [PropertyPdfController::class, 'custody'])->name('semi-expendable.documents.pdf');
     Route::get('/semi-expendable/documents/create', [SemiExpendableController::class, 'create'])->name('semi-expendable.documents.create');
     Route::post('/semi-expendable/documents', [SemiExpendableController::class, 'store'])->name('semi-expendable.documents.store');
@@ -102,12 +111,16 @@ Route::middleware('auth')->group(function () {
     Route::post('/ris/{ris}/reverse', [RisController::class, 'reverse'])->name('ris.reverse');
     Route::get('/reports/stock-card', [InventoryReportController::class, 'stockCard'])->name('reports.stock-card');
     Route::get('/reports/stock-card/pdf', [InventoryReportController::class, 'stockCardPdf'])->name('reports.stock-card.pdf');
+    Route::get('/reports/stock-card/excel', [ExcelExportController::class, 'stockCard'])->name('reports.stock-card.excel');
     Route::get('/reports/supplies-ledger', [InventoryReportController::class, 'suppliesLedger'])->name('reports.supplies-ledger');
     Route::get('/reports/supplies-ledger/pdf', [InventoryReportController::class, 'suppliesLedgerPdf'])->name('reports.supplies-ledger.pdf');
+    Route::get('/reports/supplies-ledger/excel', [ExcelExportController::class, 'suppliesLedger'])->name('reports.supplies-ledger.excel');
     Route::get('/reports/rsmi', [InventoryReportController::class, 'rsmi'])->name('reports.rsmi');
     Route::get('/reports/rsmi/pdf', [InventoryReportController::class, 'rsmiPdf'])->name('reports.rsmi.pdf');
+    Route::get('/reports/rsmi/excel', [ExcelExportController::class, 'rsmi'])->name('reports.rsmi.excel');
     Route::resource('physical-counts', PhysicalCountController::class)->only(['index', 'create', 'store', 'show']);
     Route::get('/physical-counts/{physical_count}/pdf', [PhysicalCountController::class, 'pdf'])->name('physical-counts.pdf');
+    Route::get('/physical-counts/{physicalCount}/excel', [ExcelExportController::class, 'rpci'])->name('physical-counts.excel');
     Route::post('/physical-counts/{physical_count}/submit', [PhysicalCountController::class, 'submit'])->name('physical-counts.submit');
     Route::post('/physical-counts/{physical_count}/approve', [PhysicalCountController::class, 'approve'])->name('physical-counts.approve');
     Route::post('/physical-counts/{physical_count}/reverse-adjustment', [PhysicalCountController::class, 'reverseAdjustment'])->name('physical-counts.reverse-adjustment');

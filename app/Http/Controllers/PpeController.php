@@ -8,8 +8,8 @@ use App\Models\Document;
 use App\Models\Employee;
 use App\Models\Fund;
 use App\Models\Office;
-use App\Models\PropertyDocumentItem;
 use App\Models\PropertyRecord;
+use App\Services\PropertyRegistryQueryService;
 use App\Services\SemiExpendableCustodyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,7 +47,7 @@ class PpeController extends Controller
         ]);
     }
 
-    public function registry(Request $request): View
+    public function registry(Request $request, PropertyRegistryQueryService $queries): View
     {
         Gate::authorize('viewAny', PropertyRecord::class);
         $filters = $request->validate([
@@ -56,24 +56,7 @@ class PpeController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
         ]);
-        $lines = PropertyDocumentItem::whereHas('propertyRecord', fn ($query) => $query->where('classification', 'ppe'))
-            ->whereHas('document', function ($query) use ($filters): void {
-                $query->where('status', 'posted')->where(
-                    fn ($query) => $query->whereIn('type', ['PAR', 'RRPPE', 'PTR'])
-                        ->orWhereHas('reversedDocument', fn ($query) => $query->whereIn('type', ['PAR', 'RRPPE', 'PTR']))
-                );
-                foreach (['fund_id', 'office_id'] as $field) {
-                    if (! empty($filters[$field])) {
-                        $query->where($field, $filters[$field]);
-                    }
-                }
-                if (! empty($filters['from'])) {
-                    $query->whereDate('document_date', '>=', $filters['from']);
-                }
-                if (! empty($filters['to'])) {
-                    $query->whereDate('document_date', '<=', $filters['to']);
-                }
-            })->with(['document.reversedDocument', 'propertyRecord.item'])->latest('id')->paginate(25)->withQueryString();
+        $lines = $queries->ppe($filters)->latest('id')->paginate(25)->withQueryString();
 
         return view('ppe.registry', [
             'lines' => $lines, 'filters' => $filters,

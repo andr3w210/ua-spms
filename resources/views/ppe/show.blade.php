@@ -5,6 +5,8 @@
         @if ($errors->any())<div class="rounded bg-red-100 p-3" role="alert">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
         <a class="inline-block rounded bg-indigo-700 px-3 py-2 text-white" href="{{ route('ppe.card.pdf', $record) }}">Print Property Card</a>
         <a class="inline-block rounded bg-indigo-700 px-3 py-2 text-white" href="{{ route('ppe.ledger.pdf', $record) }}">Print PPELC</a>
+        <a class="inline-block rounded bg-green-700 px-3 py-2 text-white" href="{{ route('ppe.ledger.excel', $record) }}">Export PPELC Excel</a>
+        <a class="inline-block rounded bg-gray-700 px-3 py-2 text-white" href="{{ route('property-labels.pdf', ['record_id' => $record->id]) }}">Print QR Label</a>
         <p>{{ $record->item->name }} | {{ $record->status }}</p>
         <p>Fund: {{ $record->fund->name }} ({{ $record->fund->fund_cluster }})</p>
         <p>Acquired: {{ $record->acquisition_date->format('Y-m-d') }} | Cost: {{ $record->acquisition_cost }}</p>

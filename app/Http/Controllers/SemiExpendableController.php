@@ -8,8 +8,8 @@ use App\Models\Fund;
 use App\Models\Iar;
 use App\Models\Office;
 use App\Models\PhysicalCount;
-use App\Models\PropertyDocumentItem;
 use App\Models\PropertyRecord;
+use App\Services\PropertyRegistryQueryService;
 use App\Services\SemiExpendableCustodyService;
 use App\Services\SemiExpendableReconciliationService;
 use Illuminate\Http\RedirectResponse;
@@ -79,7 +79,7 @@ class SemiExpendableController extends Controller
         return redirect()->route('semi-expendable.documents.show', $reversal)->with('status', 'Custody reversal posted.');
     }
 
-    public function registry(Request $request): View
+    public function registry(Request $request, PropertyRegistryQueryService $queries): View
     {
         Gate::authorize('viewAny', Iar::class);
         $filters = $request->validate([
@@ -88,22 +88,7 @@ class SemiExpendableController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
         ]);
-        $lines = PropertyDocumentItem::whereHas('document', function ($query) use ($filters): void {
-            $query->where(function ($query): void {
-                $query->whereIn('type', ['ICS', 'RRSP'])->orWhereHas('reversedDocument', fn ($query) => $query->whereIn('type', ['ICS', 'RRSP']));
-            })->where('status', 'posted');
-            foreach (['fund_id', 'office_id'] as $field) {
-                if (! empty($filters[$field])) {
-                    $query->where($field, $filters[$field]);
-                }
-            }
-            if (! empty($filters['from'])) {
-                $query->whereDate('document_date', '>=', $filters['from']);
-            }
-            if (! empty($filters['to'])) {
-                $query->whereDate('document_date', '<=', $filters['to']);
-            }
-        })->with(['document.signatories', 'document.reversedDocument', 'propertyRecord.item', 'propertyRecord.assignments.employee'])->latest('id')->paginate(25)->withQueryString();
+        $lines = $queries->semiExpendable($filters)->latest('id')->paginate(25)->withQueryString();
 
         return view('semi-expendable.registry', [
             'lines' => $lines, 'filters' => $filters,
