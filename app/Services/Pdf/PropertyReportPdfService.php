@@ -20,8 +20,35 @@ class PropertyReportPdfService
     public function card(PropertyRecord $record, User $actor): Response
     {
         Gate::forUser($actor)->authorize('view', $record);
-        $record->load(['item.unit', 'fund', 'iarItem.iar.document', 'assignments.office', 'assignments.document']);
-        $rows = $record->assignments->map(fn ($a) => ['date' => $a->assigned_at?->format('Y-m-d'), 'reference' => $a->document?->document_number, 'receipt' => '', 'issue' => '', 'office' => $a->office?->name, 'balance' => '', 'amount' => PdfNumberFormatter::money((string) $record->acquisition_cost), 'remarks' => $a->custody_state])->all();
+        $record->load(['item.unit', 'fund', 'iarItem.iar.document', 'assignments.office', 'assignments.document.reversedDocument']);
+        $balance = '0.000';
+        $rows = $record->assignments->sortBy('id')->values()->map(function ($assignment, int $index) use ($record, &$balance): array {
+            $document = $assignment->document;
+            $source = $document?->type === 'REV' ? $document->reversedDocument : $document;
+            $type = $source?->type;
+            $receipt = in_array($type, ['IAR', 'RRSP'], true) ? '1.000' : '';
+            $issue = in_array($type, ['ICS', 'PAR', 'IIRUP', 'RLSDDP'], true) ? '1.000' : '';
+            if ($type === 'PTR') {
+                $issue = '1.000';
+                $receipt = '1.000';
+            }
+            if ($document?->type === 'REV') {
+                [$receipt, $issue] = [$issue, $receipt];
+            }
+            if ($receipt !== '') $balance = bcadd($balance, $receipt, 3);
+            if ($issue !== '') $balance = bcsub($balance, $issue, 3);
+
+            return [
+                'date' => $assignment->assigned_at?->format('Y-m-d'),
+                'reference' => $document?->document_number,
+                'receipt' => $receipt,
+                'issue' => $issue,
+                'office' => $assignment->office?->name,
+                'balance' => $balance,
+                'amount' => $index === 0 ? PdfNumberFormatter::money((string) $record->acquisition_cost) : '',
+                'remarks' => $document?->type === 'REV' ? $document->reversal_reason : $assignment->custody_state,
+            ];
+        })->all();
         $document = $record->assignments->last()?->document ?? $record->iarItem?->iar?->document;
         return $this->pdf->download('pdf.forms.property-card', ['record' => $record, 'headerDocument' => $record->assignments->last()?->document ?? $record->iarItem?->iar?->document, 'pages' => PdfPagination::pages($rows, 20), 'watermark' => $document ? PdfFormStatus::watermark($document->status, $document->type === 'REV' || $document->reversals()->exists()) : null], 'property-card-'.$record->property_number.'.pdf', 'Appendix 69', $record, $actor);
     }
@@ -33,7 +60,30 @@ class PropertyReportPdfService
         $record->load(['item', 'fund', 'iarItem.iar.document',
             'depreciationEntries' => fn ($query) => $query->whereHas('document', fn ($query) => $query->where('status', 'posted'))
                 ->with(['document', 'reversal.document'])->orderBy('period')->orderBy('revision')]);
-        $rows = $record->depreciationEntries->map(fn ($entry) => ['date' => $entry->document->document_date?->format('Y-m-d'), 'reference' => $entry->document->document_number, 'depreciation' => PdfNumberFormatter::money((string) $entry->amount), 'reversal' => $entry->reversal?->document?->document_number, 'remarks' => $entry->reversal?->amount ? PdfNumberFormatter::money((string) $entry->reversal->amount) : ''])->all();
+        $accumulated = '0.00';
+        $rows = $record->depreciationEntries->groupBy(fn ($entry) => $entry->period->format('Y-m-d'))
+            ->map(function ($entries) use ($record, &$accumulated): array {
+                $periodAmount = '0.00';
+                $references = [];
+                foreach ($entries as $entry) {
+                    $periodAmount = bcadd($periodAmount, (string) $entry->amount, 2);
+                    $references[] = $entry->document->document_number;
+                    if ($entry->reversal?->document?->status === 'posted') {
+                        $periodAmount = bcadd($periodAmount, (string) $entry->reversal->amount, 2);
+                        $references[] = $entry->reversal->document->document_number;
+                    }
+                }
+                $accumulated = bcadd($accumulated, $periodAmount, 2);
+
+                return [
+                    'date' => $entries->first()->period->format('Y-m'),
+                    'reference' => implode(', ', $references),
+                    'period_depreciation' => PdfNumberFormatter::money($periodAmount),
+                    'accumulated_depreciation' => PdfNumberFormatter::money($accumulated),
+                    'residual_value' => $record->residual_value === null ? '' : PdfNumberFormatter::money((string) $record->residual_value),
+                    'carrying_amount' => PdfNumberFormatter::money(bcsub((string) $record->acquisition_cost, $accumulated, 2)),
+                ];
+            })->values()->all();
         $document = $record->depreciationEntries->last()?->document;
         return $this->pdf->download('pdf.forms.ppelc', ['record' => $record, 'headerDocument' => $record->depreciationEntries->last()?->document ?? $record->assignments()->with('document')->latest('id')->first()?->document ?? $record->iarItem?->iar?->document, 'pages' => PdfPagination::pages($rows, 20), 'watermark' => $document ? PdfFormStatus::watermark($document->status, $document->reversals()->exists()) : null], 'ppelc-'.$record->property_number.'.pdf', 'PPELC', $record, $actor);
     }
@@ -53,7 +103,7 @@ class PropertyReportPdfService
 
     public function regspi(array $filters, User $actor): Response
     {
-        Gate::forUser($actor)->authorize('viewAny', \App\Models\Iar::class);
+        Gate::forUser($actor)->authorize('viewAny', PropertyRecord::class);
         $filters = PdfOfficeFilter::restrict($filters, $actor);
         $query = PropertyDocumentItem::whereHas('propertyRecord', fn ($q) => $q->whereIn('classification', ['semi_expendable_low', 'semi_expendable_high']))->whereHas('document', function ($q) use ($filters): void {
             $q->where('status', 'posted')->where(fn ($q) => $q->whereIn('type', ['ICS', 'RRSP'])->orWhereHas('reversedDocument', fn ($q) => $q->whereIn('type', ['ICS', 'RRSP'])));
@@ -62,7 +112,30 @@ class PropertyReportPdfService
             if (! empty($filters['to'])) $q->whereDate('document_date', '<=', $filters['to']);
         });
         $all = $query->with(['document.reversedDocument', 'propertyRecord.item.unit', 'propertyRecord.assignments.office'])->latest('id')->get();
-        $rows = $all->map(fn ($line) => ['date' => $line->document->document_date?->format('Y-m-d'), 'reference' => $line->document->document_number, 'number' => $line->propertyRecord->property_number, 'description' => $line->propertyRecord->item?->description ?: $line->propertyRecord->item?->name, 'issued' => '1', 'office' => $line->propertyRecord->assignments->last()?->office?->name, 'amount' => PdfNumberFormatter::money((string) $line->propertyRecord->acquisition_cost)])->all();
+        $rows = $all->map(function ($line): array {
+            $document = $line->document;
+            $source = $document->type === 'REV' ? $document->reversedDocument : $document;
+            $type = $source?->type;
+            $isIssued = $type === 'ICS';
+            $isReturned = $type === 'RRSP';
+            $isReversal = $document->type === 'REV';
+            $record = $line->propertyRecord;
+            $originalIcs = $record->assignments->first(fn ($assignment) => $assignment->document?->type === 'ICS');
+
+            return [
+                'date' => $document->document_date?->format('Y-m-d'),
+                'reference' => $document->document_number,
+                'ics_number' => $isIssued ? $source->document_number : ($isReturned ? $originalIcs?->document?->document_number : ''),
+                'rrsp_number' => $isReturned ? $source->document_number : '',
+                'number' => $record->property_number,
+                'description' => $record->item?->description ?: $record->item?->name,
+                'issued' => $isIssued && ! $isReversal ? '1.000' : '',
+                'returned' => $isReturned && ! $isReversal ? '1.000' : '',
+                'status' => $isReversal ? 'Reversed' : ($isReturned ? 'Returned' : ($isIssued ? 'Issued' : '')),
+                'office' => $record->assignments->firstWhere('document_id', $document->id)?->office?->name,
+                'amount' => $isIssued && ! $isReversal ? PdfNumberFormatter::money((string) $record->acquisition_cost) : '',
+            ];
+        })->all();
         $subject = $all->first()?->document ?? new PropertyRecord;
         return $this->pdf->download('pdf.forms.regspi', ['rows' => $rows, 'pages' => PdfPagination::pages($rows, 20), 'watermark' => null], 'regspi.pdf', 'Annex A.4', $subject, $actor, $filters, 'A4', 'landscape');
     }

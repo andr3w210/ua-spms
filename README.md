@@ -306,7 +306,7 @@ The official forms have fields that this application does not store. These remai
 - **RLSDDP:** police-notified choice, police station/date, government ID details, notary identity and document/page/book/series fields, signature images, and dates.
 - **IIRUP:** accumulated impairment, sale receipt number/amount, witness, and signature dates. Carrying amount is blank unless recorded on the disposal item; it is not estimated.
 - **WMR:** sale receipt number/date/amount, disposal method checkboxes, inspection officer, witness, and inspection certificate signatures.
-- **Property Card:** entity name, and transaction-level receipt/issue balances and values beyond the custody history.
-- **PPELC:** entity name, residual/carrying value by period, impairment, and ledger fields beyond stored depreciation entries. No official PPELC blank was available in `docs/forms`.
+- **Property Card:** entity name when no linked source document stores it, per-event quantities beyond the one-record-per-property custody history, and transaction values beyond acquisition cost (which is printed once).
+- **PPELC:** entity name when no linked source document stores it, impairment, and ledger fields beyond stored depreciation entries. Residual value and carrying amount per depreciation period are calculated from stored values. No official PPELC blank was available in `docs/forms`.
 - **RPCSP and RPCPPE:** accountable officer designation and assumption date, shortage/overage value, and COA representative identity/signature/date.
-- **RegSPI:** re-issued/returned/disposed quantities, running balances, and remarks not represented in ICS/RRSP data.
+- **RegSPI:** re-issued/disposed quantities and remarks not represented in ICS/RRSP data. ICS issuance and RRSP return quantities are shown from the one-property-per-record event history; RRSP rows are marked Returned.
