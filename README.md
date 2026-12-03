@@ -274,8 +274,8 @@ protect against users who can drop or alter triggers. Model guards also protect 
 lines and prevent deletion of stock movements and allocations. Eloquent bulk
 queries, quiet operations and direct SQL bypass model events and must not be
 used to change these records. Property records cannot be force-deleted through
-their models, and custody history is append-only. Remaining PPE, operational
-workflows and official COA forms still require implementation and verification
+their models, and custody history is append-only. Remaining Stage 8 exports,
+traceability and dashboard work still require implementation and verification
 against applicable COA/GAM requirements.
 
 Activity logging records model state changes with the acting user and before
@@ -289,3 +289,24 @@ Run the isolated SQLite tests with `php artisan test`. The simultaneous-issue
 test is skipped unless explicitly enabled against a separately created,
 disposable MySQL database named `ua_spms_test_` followed by 16 hexadecimal
 characters; never run it against `ua_spms`.
+
+## Stage 8A property, loss, and disposal PDFs
+
+Property document show pages print ICS (Appendix 59), PAR (Appendix 71), PTR (Appendix 76), RRSP (Annex A.6), and RRPPE. Property Card (Appendix 69) and PPELC print from an authorized property record; RPCSP, RPCPPE (Appendix 73), and RegSPI print count or registry data. RegSPI uses the same fund, office, and date filters as its on-screen registry. RLSDDP (Appendix 75), IIRUP (Appendix 74), and WMR (Appendix 65) print from their show pages. Requesting Officers can print only records for their own office. Each print uses stored values, writes a PDF activity log row, and leaves business records unchanged. Draft and reversed documents show their status watermark. Set `SPMS_ACCOUNTING_ENABLED=true` in `.env` to enable Accounting Staff read access and depreciation actions.
+
+### Blank fields for Supply Office review
+
+The official forms have fields that this application does not store. These remain blank and should be reviewed with the Supply Office:
+
+- **ICS:** entity name when absent on the source, received-from signature, signature images, and signer dates.
+- **PAR:** entity name when absent, signature images, and signer dates.
+- **PTR:** transfer category, item condition, transfer reason, approval name when no signatory is stored, signature images, and signer dates.
+- **RRSP:** return-specific remarks, signature images, and signer dates.
+- **RRPPE:** no official blank was available in `docs/forms`; return-specific reference/reason, signature images, and signer dates are not stored.
+- **RLSDDP:** police-notified choice, police station/date, government ID details, notary identity and document/page/book/series fields, signature images, and dates.
+- **IIRUP:** accumulated impairment, sale receipt number/amount, witness, and signature dates. Carrying amount is blank unless recorded on the disposal item; it is not estimated.
+- **WMR:** sale receipt number/date/amount, disposal method checkboxes, inspection officer, witness, and inspection certificate signatures.
+- **Property Card:** entity name, and transaction-level receipt/issue balances and values beyond the custody history.
+- **PPELC:** entity name, residual/carrying value by period, impairment, and ledger fields beyond stored depreciation entries. No official PPELC blank was available in `docs/forms`.
+- **RPCSP and RPCPPE:** accountable officer designation and assumption date, shortage/overage value, and COA representative identity/signature/date.
+- **RegSPI:** re-issued/returned/disposed quantities, running balances, and remarks not represented in ICS/RRSP data.

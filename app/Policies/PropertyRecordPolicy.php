@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\PhysicalCount;
+use App\Models\PropertyRecord;
 use App\Models\User;
 use App\Support\Roles;
 
@@ -13,9 +14,22 @@ class PropertyRecordPolicy
         return (new SupplyDocumentPolicy)->viewAny($user);
     }
 
-    public function view(User $user): bool
+    public function view(User $user, PropertyRecord $record): bool
     {
-        return $this->viewAny($user);
+        if (! $this->viewAny($user)) {
+            return false;
+        }
+
+        if ($user->hasAnyRole(Roles::requesterRoles())) {
+            $officeId = $record->currentAssignment?->office_id;
+
+            return $user->employee !== null
+                && $user->employee->office()->whereNull('deleted_at')->exists()
+                && $officeId !== null
+                && (int) $user->employee->office_id === (int) $officeId;
+        }
+
+        return true;
     }
 
     public function create(User $user): bool

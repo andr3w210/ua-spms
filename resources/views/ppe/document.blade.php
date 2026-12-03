@@ -3,6 +3,7 @@
     <div class="mx-auto max-w-7xl p-6"><div class="rounded bg-white p-4 shadow">
         @if (session('status'))<p class="mb-3 rounded bg-green-100 p-3">{{ session('status') }}</p>@endif
         <x-supply-document-metadata :document="$document" />
+        <a class="inline-block rounded bg-indigo-700 px-3 py-2 text-white" href="{{ route('ppe.documents.pdf', $document) }}">Print PDF</a>
         <p>Date: {{ $document->document_date->format('Y-m-d') }}</p>
         @if ($document->reversedDocument)<p>Reverses {{ $document->reversedDocument->document_number }}: {{ $document->reversal_reason }}</p>@endif
         @foreach ($document->reversals as $reversal)<p>Reversed by <a class="text-indigo-700" href="{{ route('ppe.documents.show', $reversal) }}">{{ $reversal->document_number }}</a></p>@endforeach

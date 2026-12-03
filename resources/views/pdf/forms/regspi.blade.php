@@ -1,0 +1,4 @@
+@extends('pdf.layout', ['appendix' => 'Annex A.4', 'title' => 'REGISTRY OF SEMI-EXPENDABLE PROPERTY ISSUED', 'orientation' => 'landscape'])
+@section('content')
+@foreach($pages as $page)<table class="tight"><thead><tr><th>Date</th><th>Reference ICS/RRSP No.</th><th>Semi-Property No.</th><th>Description</th><th>Issued Qty.</th><th>Office</th><th>Amount</th><th>Remarks</th></tr></thead><tbody>@foreach($page['rows'] as $r)<tr><td>{{ $r['date'] ?? '' }}</td><td>{{ $r['reference'] ?? '' }}</td><td>{{ $r['number'] ?? '' }}</td><td>{{ $r['description'] ?? '' }}</td><td>{{ $r['issued'] ?? '' }}</td><td>{{ $r['office'] ?? '' }}</td><td>{{ $r['amount'] ?? '' }}</td><td></td></tr>@endforeach</tbody></table><div class="page-number">Page {{ $page['page'] }} of {{ $page['pages'] }}</div>@if(!$loop->last)<div style="page-break-after:always"></div>@endif @endforeach
+@endsection

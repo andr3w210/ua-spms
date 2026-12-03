@@ -1,0 +1,6 @@
+@extends('pdf.layout', ['appendix' => '', 'title' => 'PROPERTY, PLANT AND EQUIPMENT LEDGER CARD'])
+@section('content')
+@include('pdf.partials.status-watermark', ['watermark' => $watermark])
+@include('pdf.partials.header-fields', ['rows' => [[['label' => 'Entity Name', 'value' => $headerDocument?->entity_name], ['label' => 'Fund Cluster', 'value' => $headerDocument?->fund_cluster ?? $record->fund?->fund_cluster]], [['label' => 'Property Number', 'value' => $record->property_number], ['label' => 'Description', 'value' => $record->item?->description ?? $record->item?->name], ['label' => 'Acquisition Cost', 'value' => $record->acquisition_cost]]]])
+@foreach ($pages as $page)<table class="tight"><thead><tr><th>Date</th><th>Reference</th><th>Depreciation</th><th>Reversal</th><th>Remarks</th></tr></thead><tbody>@foreach ($page['rows'] as $r)<tr><td>{{ $r['date'] ?? '' }}</td><td>{{ $r['reference'] ?? '' }}</td><td>{{ $r['depreciation'] ?? '' }}</td><td>{{ $r['reversal'] ?? '' }}</td><td>{{ $r['remarks'] ?? '' }}</td></tr>@endforeach</tbody></table><div class="page-number">Page {{ $page['page'] }} of {{ $page['pages'] }}</div>@if (!$loop->last)<div style="page-break-after:always"></div>@endif @endforeach
+@endsection

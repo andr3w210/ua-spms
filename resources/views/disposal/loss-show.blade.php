@@ -2,6 +2,7 @@
     <x-slot name="header"><h2 class="text-xl font-semibold">RLSDDP {{ $report->document->document_number }}</h2></x-slot>
     <div class="mx-auto max-w-4xl space-y-4 p-6">@include('disposal.partials.messages')
         <div class="space-y-2 rounded bg-white p-4 shadow">
+            <a class="inline-block rounded bg-indigo-700 px-3 py-2 text-white" href="{{ route('disposal.loss.pdf', $report) }}">Print PDF</a>
             <p>Status: {{ $report->document->status }} @if ($report->document->reversals->isNotEmpty()) (reversed) @endif</p>
             <p>Property: {{ $report->propertyRecord->property_number }} - {{ $report->propertyRecord->item->name }}</p>
             <p>Accountable officer: {{ $report->assignment->employee->name }} | Incident: {{ $report->incident_type }}</p>

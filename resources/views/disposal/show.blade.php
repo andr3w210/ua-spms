@@ -2,6 +2,7 @@
     <x-slot name="header"><h2 class="text-xl font-semibold">IIRUP {{ $disposal->document->document_number }}</h2></x-slot>
     <div class="mx-auto max-w-7xl space-y-4 p-6">@include('disposal.partials.messages')
         <div class="space-y-3 rounded bg-white p-4 shadow">
+            <a class="inline-block rounded bg-indigo-700 px-3 py-2 text-white" href="{{ route('disposal.iirup.pdf', $disposal) }}">Print PDF</a>
             <p>Status: {{ $disposal->document->status }} @if ($disposal->document->reversals->isNotEmpty()) (reversed) @endif</p>
             <p>Mode: {{ $disposal->mode }} | Evidence: {{ $disposal->mode_details }}</p>
             <table class="w-full text-left text-sm"><thead><tr><th>Property</th><th>Condition</th><th>Appraised</th><th>Carrying amount at disposal</th></tr></thead><tbody>

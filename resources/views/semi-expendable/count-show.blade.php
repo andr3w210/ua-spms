@@ -1,6 +1,7 @@
 <x-app-layout>
     <x-slot name="header"><h2 class="text-xl font-semibold">RPCSP {{ $count->document->document_number }}</h2></x-slot>
     <div class="mx-auto max-w-7xl p-6"><div class="overflow-x-auto rounded bg-white p-4 shadow">
+        <a class="inline-block rounded bg-indigo-700 px-3 py-2 text-white" href="{{ route('semi-expendable.counts.pdf', $count) }}">Print RPCSP</a>
         @if (session('status'))<p class="mb-3 rounded bg-green-100 p-3">{{ session('status') }}</p>@endif
         @if ($errors->any())<div class="rounded bg-red-100 p-3" role="alert">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
         <x-supply-document-metadata :document="$count->document" />

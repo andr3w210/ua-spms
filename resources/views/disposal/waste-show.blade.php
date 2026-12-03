@@ -2,6 +2,7 @@
     <x-slot name="header"><h2 class="text-xl font-semibold">WMR {{ $document->document_number }}</h2></x-slot>
     <div class="mx-auto max-w-7xl space-y-4 p-6">@include('disposal.partials.messages')
         <div class="space-y-3 rounded bg-white p-4 shadow">
+            <a class="inline-block rounded bg-indigo-700 px-3 py-2 text-white" href="{{ route('disposal.waste.pdf', $document) }}">Print PDF</a>
             <p>Status: {{ $document->status }} @if ($document->reversals->isNotEmpty()) (reversed) @endif</p>
             <table class="w-full text-left text-sm"><thead><tr><th>Item</th><th>Quantity</th><th>Reason</th></tr></thead><tbody>
                 @foreach ($document->wasteItems as $line)<tr class="border-t"><td>{{ $line->item->name }}</td><td>{{ $line->quantity }}</td><td>{{ $line->reason }}</td></tr>@endforeach

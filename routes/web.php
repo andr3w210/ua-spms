@@ -9,6 +9,7 @@ use App\Http\Controllers\PhysicalCountController;
 use App\Http\Controllers\PpeController;
 use App\Http\Controllers\PpeCountController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PropertyPdfController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\RisController;
 use App\Http\Controllers\SemiExpendableController;
@@ -28,6 +29,9 @@ Route::get('/dashboard', function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/disposal', [DisposalController::class, 'index'])->name('disposal.index');
+    Route::get('/disposal/loss/{lossReport}/pdf', [PropertyPdfController::class, 'loss'])->name('disposal.loss.pdf');
+    Route::get('/disposal/iirup/{disposal}/pdf', [PropertyPdfController::class, 'iirup'])->name('disposal.iirup.pdf');
+    Route::get('/disposal/waste/{document}/pdf', [PropertyPdfController::class, 'wmr'])->name('disposal.waste.pdf');
     Route::get('/disposal/loss/create', [DisposalController::class, 'createLoss'])->name('disposal.loss.create');
     Route::post('/disposal/loss', [DisposalController::class, 'storeLoss'])->name('disposal.loss.store');
     Route::get('/disposal/loss/{lossReport}', [DisposalController::class, 'showLoss'])->name('disposal.loss.show');
@@ -51,6 +55,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/disposal/waste/{document}/reverse', [DisposalController::class, 'reverseWaste'])->name('disposal.waste.reverse');
     Route::get('/ppe', [PpeController::class, 'index'])->name('ppe.index');
     Route::get('/ppe/registry', [PpeController::class, 'registry'])->name('ppe.registry');
+    Route::get('/ppe/{propertyRecord}/card.pdf', [PropertyPdfController::class, 'card'])->name('ppe.card.pdf');
+    Route::get('/ppe/{propertyRecord}/ledger.pdf', [PropertyPdfController::class, 'ppelc'])->name('ppe.ledger.pdf');
+    Route::get('/ppe/counts/{physicalCount}/pdf', [PropertyPdfController::class, 'count'])->name('ppe.counts.pdf');
+    Route::get('/ppe/documents/{document}/pdf', [PropertyPdfController::class, 'ppeDocument'])->name('ppe.documents.pdf');
     Route::get('/ppe/depreciation/schedule', [DepreciationController::class, 'schedule'])->name('ppe.depreciation.schedule');
     Route::post('/ppe/depreciation/{depreciationEntry}/reverse', [DepreciationController::class, 'reverse'])->name('ppe.depreciation.reverse');
     Route::post('/ppe/{propertyRecord}/activate-depreciation', [DepreciationController::class, 'activate'])->name('ppe.depreciation.activate');
@@ -68,11 +76,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/ppe/{propertyRecord}', [PpeController::class, 'show'])->name('ppe.show');
     Route::get('/semi-expendable', [SemiExpendableController::class, 'index'])->name('semi-expendable.index');
     Route::get('/semi-expendable/registry', [SemiExpendableController::class, 'registry'])->name('semi-expendable.registry');
+    Route::get('/semi-expendable/registry/pdf', [PropertyPdfController::class, 'regspi'])->name('semi-expendable.registry.pdf');
     Route::get('/semi-expendable/counts', [SemiExpendableCountController::class, 'index'])->name('semi-expendable.counts.index');
     Route::get('/semi-expendable/counts/create', [SemiExpendableCountController::class, 'create'])->name('semi-expendable.counts.create');
     Route::post('/semi-expendable/counts', [SemiExpendableCountController::class, 'store'])->name('semi-expendable.counts.store');
     Route::post('/semi-expendable/counts/{physicalCount}/reverse', [SemiExpendableCountController::class, 'reverse'])->name('semi-expendable.counts.reverse');
     Route::get('/semi-expendable/counts/{physicalCount}', [SemiExpendableCountController::class, 'show'])->name('semi-expendable.counts.show');
+    Route::get('/semi-expendable/counts/{physicalCount}/pdf', [PropertyPdfController::class, 'count'])->name('semi-expendable.counts.pdf');
+    Route::get('/semi-expendable/documents/{document}/pdf', [PropertyPdfController::class, 'custody'])->name('semi-expendable.documents.pdf');
     Route::get('/semi-expendable/documents/create', [SemiExpendableController::class, 'create'])->name('semi-expendable.documents.create');
     Route::post('/semi-expendable/documents', [SemiExpendableController::class, 'store'])->name('semi-expendable.documents.store');
     Route::post('/semi-expendable/documents/{document}/reverse', [SemiExpendableController::class, 'reverse'])->name('semi-expendable.documents.reverse');
